@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="yandex" content="none" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Интерактивная база из 1000 готовых промптов для нейросетей от Дмитрия Нейрошефа с примерами генераций, ретушью До/После и копированием в 1 клик." />
+  <title>База 1000 промптов · Дмитрий Нейрошеф</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2315803d'/%3E%3Cpath d='M16 5l3.1 6.8 7.4 1.1-5.4 5.2 1.3 7.4L16 21.9 9.6 25.5l1.3-7.4-5.4-5.2 7.4-1.1z' fill='%23bef264'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHome" role="button" tabindex="0" aria-label="На главную">
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L14.8 8.2L21 9.2L16.5 13.7L17.6 20L12 16.9L6.4 20L7.5 13.7L3 9.2L9.2 8.2L12 2Z"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <span class="brand-name">НейроШеф</span>
+          <span class="brand-sub">База 1000 промптов · 2026</span>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Основные разделы">
+        <button class="nav-btn active" data-view="catalog">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Каталог <small>1000</small></span>
+        </button>
+        <button class="nav-btn" data-view="showcase">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          <span>Примеры <small id="navExamplesCount">36</small></span>
+        </button>
+        <button class="nav-btn" data-view="builder">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span>Конструктор</span>
+        </button>
+        <button class="nav-btn" data-view="guide">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>Шпаргалка</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="icon-pill" id="favQuickBtn" title="Избранные промпты" aria-label="Избранные промпты">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span id="favCountBadge">0</span>
+        </button>
+        <button class="icon-pill" id="themeToggle" title="Переключить тему" aria-label="Переключить тему">
+          <svg class="sun-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg class="moon-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 1: CATALOG ==================== -->
+  <main id="view-catalog" class="view active">
+    <!-- Priority Photo & Retouching Hero -->
+    <section class="hero">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">
+            <span class="dot-pulse"></span>
+            Интерактивная база · Работает без VPN · Копирование в 1 клик
+          </div>
+          <h1>1000 готовых промптов с примерами генераций и ретушью фото</h1>
+          <p class="hero-desc">
+            Подставляйте свои данные в <code>[квадратные скобки]</code> прямо на сайте, выбирайте формат кадра и копируйте готовый запрос за секунду. Главный акцент — <strong>генерация фото, карточек WB/Ozon, портретов и ретушь «До / После»</strong>.
+          </p>
+          <div class="hero-cta-row">
+            <button class="btn btn-primary" id="heroRetouchBtn">
+              <span>Ретушь и обработка фото</span>
+              <span class="badge-soft">50 + До/После</span>
+            </button>
+            <button class="btn btn-accent" id="heroPhotoBtn">
+              <span>Генерация фото и дизайна</span>
+              <span class="badge-soft">250</span>
+            </button>
+            <button class="btn btn-outline" id="heroShowcaseBtn">
+              <span>Смотреть примеры генераций</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-spotlight" id="heroSpotlight">
+          <!-- Interactive Before/After mini-preview injected by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Sidebar + Content -->
+    <section class="workspace">
+      <!-- Mobile Category Button + Sticky Search Bar -->
+      <div class="catalog-layout">
+        <aside class="sidebar" id="sidebar">
+          <div class="sidebar-header">
+            <h3>Категории (20)</h3>
+            <button class="sidebar-close" id="sidebarClose" aria-label="Закрыть категории">&times;</button>
+          </div>
+
+          <button class="cat-item cat-all active" data-cat="all">
+            <span class="cat-label">Все промпты</span>
+            <span class="cat-count">1000</span>
+          </button>
+
+          <div class="sidebar-group">
+            <div class="sidebar-group-title priority">Генерация и ретушь фото · 250</div>
+            <div id="sidebarPhotoCats"></div>
+          </div>
+
+          <div class="sidebar-group">
+            <div class="sidebar-group-title">Тексты, бизнес, WB/Ozon · 500</div>
+            <div id="sidebarTextCats"></div>
+          </div>
+
+          <div class="sidebar-group">
+            <div class="sidebar-group-title">Видео, код, таблицы, учёба · 250</div>
+            <div id="sidebarTechCats"></div>
+          </div>
+        </aside>
+
+        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+        <div class="catalog-main">
+          <!-- Search & Filter Toolbar -->
+          <div class="toolbar">
+            <div class="search-row">
+              <button class="mobile-cat-btn" id="mobileCatBtn" aria-label="Открыть категории">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                <span>Категории</span>
+              </button>
+
+              <div class="search-box">
+                <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input
+                  type="search"
+                  id="searchInput"
+                  placeholder="Поиск по 1000 промптам: «ретушь», «белый фон», «WB», «резюме» или #708..."
+                  autocomplete="off"
+                />
+                <button class="search-clear" id="searchClear" aria-label="Очистить поиск" hidden>&times;</button>
+              </div>
+
+              <select id="sortSelect" class="sort-select" aria-label="Сортировка">
+                <option value="priority">Сначала фото, ретушь и примеры</option>
+                <option value="examples">Сначала с примерами генераций</option>
+                <option value="id">По порядку (№1 → №1000)</option>
+              </select>
+            </div>
+
+            <!-- Quick Preset Pills -->
+            <div class="quick-pills" id="quickPills">
+              <button class="pill active" data-quick="all">Все</button>
+              <button class="pill pill-hot" data-quick="retouch">Ретушь и обработка (50)</button>
+              <button class="pill pill-photo" data-quick="photo">Все фото и дизайн (250)</button>
+              <button class="pill pill-examples" data-quick="examples">С примерами генераций (36)</button>
+              <button class="pill" data-quick="wb">WB / Ozon и товарка</button>
+              <button class="pill" data-quick="video">Видео (50)</button>
+              <button class="pill" data-quick="featured">Хиты для старта</button>
+              <button class="pill" data-quick="favorites">Избранное (<span id="favPillCount">0</span>)</button>
+            </div>
+
+            <!-- Dynamic Subtopic Pills (visible when category selected) -->
+            <div class="subtopic-bar" id="subtopicBar" hidden></div>
+
+            <!-- Active Category Context Header -->
+            <div class="results-meta" id="resultsMeta">
+              <div class="results-info">
+                <h2 id="activeCategoryTitle">Все промпты</h2>
+                <span class="results-count" id="resultsCount">Найдено: 1000</span>
+              </div>
+            </div>
+
+            <!-- Dedicated arena.ai Direct Model Recommendation Banner per Category -->
+            <div class="direct-banner" id="directBanner" hidden></div>
+          </div>
+
+          <!-- Prompt Grid -->
+          <div class="prompt-grid" id="promptGrid"></div>
+
+          <!-- Empty State -->
+          <div class="empty-state" id="emptyState" hidden>
+            <div class="empty-icon">🔍</div>
+            <h3>По этому запросу ничего не найдено</h3>
+            <p>Попробуйте более короткое слово (например, «фон», «портрет», «резюме», «Excel») или сбросьте фильтры.</p>
+            <button class="btn btn-primary" id="resetFiltersBtn">Сбросить все фильтры</button>
+          </div>
+
+          <!-- Load More -->
+          <div class="load-more-wrap" id="loadMoreWrap" hidden>
+            <button class="btn btn-outline btn-lg" id="loadMoreBtn">Показать ещё промпты</button>
+            <span class="load-more-hint" id="loadMoreHint"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== VIEW 2: SHOWCASE GALLERY ==================== -->
+  <main id="view-showcase" class="view">
+    <section class="page-section">
+      <div class="section-head">
+        <div>
+          <span class="section-tag">Реальные результаты</span>
+          <h1>Витрина примеров генераций</h1>
+          <p class="section-sub">Потяните ползунок на карточках «До / После», чтобы увидеть ретушь и замену фона в действии. Под каждым примером можно сразу открыть промпт и подставить свои данные.</p>
+        </div>
+        <div class="showcase-tabs" id="showcaseTabs">
+          <button class="pill active" data-sc="all">Все примеры (36)</button>
+          <button class="pill pill-hot" data-sc="before-after">Ретушь До / После (5)</button>
+          <button class="pill pill-photo" data-sc="image">Фото, дизайн и видео (14)</button>
+          <button class="pill" data-sc="text">Текст, бизнес, код, Excel (17)</button>
+        </div>
+      </div>
+
+      <div class="showcase-grid" id="showcaseGrid"></div>
+    </section>
+  </main>
+
+  <!-- ==================== VIEW 3: PROMPT BUILDER ==================== -->
+  <main id="view-builder" class="view">
+    <section class="page-section narrow">
+      <div class="section-head">
+        <div>
+          <span class="section-tag">Инструмент</span>
+          <h1>Конструктор своего промпта</h1>
+          <p class="section-sub">Соберите сильный запрос за 30 секунд по формуле сборника — выберите режим «Фото / Ретушь» или «Текст / Код», заполните поля и скопируйте готовый промпт.</p>
+        </div>
+        <div class="builder-mode-switch">
+          <button class="pill pill-photo active" data-bmode="photo">Режим: Фото и ретушь</button>
+          <button class="pill" data-bmode="text">Режим: Текст, бизнес, код</button>
+        </div>
+      </div>
+
+      <div class="builder-grid">
+        <div class="builder-form" id="builderForm">
+          <!-- Dynamically populated by JS based on mode -->
+        </div>
+        <div class="builder-preview-col">
+          <div class="builder-preview-card">
+            <div class="preview-head">
+              <strong>Готовый промпт</strong>
+              <span class="char-counter" id="builderChars">0 симв.</span>
+            </div>
+            <pre class="builder-output" id="builderOutput"></pre>
+            <div class="builder-actions">
+              <button class="btn btn-primary" id="builderCopyBtn">Скопировать промпт</button>
+              <button class="btn btn-outline" id="builderFillDemoBtn">Заполнить примером</button>
+              <button class="btn btn-ghost" id="builderClearBtn">Очистить</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== VIEW 4: GUIDE & MODEL CHEATSHEET ==================== -->
+  <main id="view-guide" class="view">
+    <section class="page-section narrow">
+      <div class="section-head">
+        <div>
+          <span class="section-tag">Справочник 2026</span>
+          <h1>Шпаргалка по моделям и работе с промптами</h1>
+          <p class="section-sub">Какую нейросеть выбрать под вашу задачу, как получать идеальную ретушь без искажения лица и быстрые фразы для доработки ответов.</p>
+        </div>
+      </div>
+
+      <div class="guide-grid">
+        <article class="guide-card accent-photo">
+          <div class="guide-card-badge">Фото и ретушь · Model ⌄ → Image</div>
+          <h3>Лучшие модели на arena.ai в режиме Direct для фото</h3>
+          <ul class="model-guide-list">
+            <li><strong>nano-banana-2</strong> — лучший выбор для <em>ретуши, замены фона, сохранения лица/товара, примерки одежды и реставрации старых фото</em> (Категория 15).</li>
+            <li><strong>seedream-5.0-pro</strong> — топ-1 для <em>коммерческой предметки WB/Ozon, деловых портретов, интерьеров, еды и кино-света</em> с живыми текстурами.</li>
+            <li><strong>ideogram-4.5</strong> и <strong>qwen-image-2.0-pro</strong> — лидеры для <em>логотипов, стикеров, баннеров с пустым местом под текст, 3D-иконок и точной графики</em>.</li>
+            <li><strong>flux-3-image-klein</strong> — выразительные портреты, художественные стилизации и книжные иллюстрации.</li>
+            <li><strong>Max · Router</strong> — умный автовыбор топовых моделей (включая самые тяжёлые флагманы генерации и редактирования).</li>
+          </ul>
+          <div class="guide-callout">
+            <strong>Как применить ретушь на arena.ai (Категория 15):</strong> нажмите «+» (Add files) и загрузите фото → нажмите <strong>Model ⌄</strong> → вкладка <strong>Image</strong> → выберите <strong>nano-banana-2</strong> (или <strong>seedream-5.0-pro</strong>) → вставьте промпт.
+          </div>
+        </article>
+
+        <article class="guide-card">
+          <div class="guide-card-badge">Текст, код, данные и видео (Direct)</div>
+          <h3>Лучшие модели на arena.ai в режиме Direct для текста и кода</h3>
+          <ul class="model-guide-list">
+            <li><strong>claude-sonnet-5-5-high</strong> — лучший естественный русский язык без штампов (письма, соцсети, копирайтинг, карточки WB/Ozon, редактура, сценарии) и топ-1 на вкладке <strong>Code</strong> для Python, ботов и сайтов.</li>
+            <li><strong>gpt-6-luna-max</strong> — универсальный флагман для стратегий, резюме, формул Excel/Google Таблиц, ВКР, аналитики и иностранных языков.</li>
+            <li><strong>gemini-4-argon-high</strong> (и быстрая <strong>gemini-3.8-flash-high</strong>) — сильная аналитика, работа с длинными документами и файлами.</li>
+            <li><strong>deepseek-v4.1-flash-max</strong> — сильная логика, математика, SQL, отладка кода и расчёты.</li>
+            <li><strong>grok-4.6-medium</strong> — смелые идеи, дерзкие хуки для Reels/Telegram и живой сторителлинг.</li>
+            <li><strong>Раздел Video (автовыбор)</strong> — при генерации видео (#967–976) видео-модели (Veo, Kling, Seedance, Wan и др.) подбираются платформой <em>автоматически</em>.</li>
+          </ul>
+        </article>
+
+        <article class="guide-card full-width">
+          <h3>Таблица: лучшая модель на arena.ai (Direct) для каждой из 20 групп</h3>
+          <p class="muted">Кликните по названию любой модели, чтобы скопировать её точный ID и вставить прямо в поиск <strong>Model ⌄ → Search models</strong> на arena.ai:</p>
+          <div class="direct-table-wrap" id="guideDirectTable"></div>
+        </article>
+
+        <article class="guide-card full-width">
+          <h3>Фразы для быстрой доработки ответа (кликните, чтобы скопировать)</h3>
+          <p class="muted">Первый ответ нейросети — это черновик. Просто отправьте следом одну из коротких команд в том же чате:</p>
+          <div class="quick-refiners" id="quickRefiners"></div>
+        </article>
+
+        <article class="guide-card">
+          <h3>5 правил сильного результата</h3>
+          <ol class="rules-list">
+            <li><strong>Заменяйте все [скобки] конкретикой:</strong> цифры, материалы, аудитория и ограничения дают результат в 3 раза точнее общих слов.</li>
+            <li><strong>Для фото указывайте формат кадра:</strong> <code>3:4</code> для WB/Ozon, <code>9:16</code> для Reels/Stories, <code>16:9</code> для YouTube и баннеров.</li>
+            <li><strong>Надписи на русском добавляйте в редакторе:</strong> генерируйте чистый фон с пустым местом под текст, а шрифт и цену ставьте в Figma/Canva.</li>
+            <li><strong>Меняйте по одной детали за раз:</strong> если кадр почти идеален, попросите поправить только свет или фон, не переписывая весь промпт.</li>
+            <li><strong>Не вставляйте секретные данные:</strong> пароли, номера карт, паспортные данные и личные данные клиентов заменяйте на условные.</li>
+          </ol>
+        </article>
+
+        <article class="guide-card">
+          <h3>Лайфхак с переводом фото-промпта</h3>
+          <p>Если модель на русском слегка неточно поняла редкий стиль или свет, скопируйте готовый промпт и отправьте сначала в текстовую нейросеть (Claude или GPT) с припиской:</p>
+          <div class="copy-snippet" data-copy="Переведи этот промпт для генерации изображения на точный профессиональный английский, сохранив все детали композиции, света и формата кадра. Выдай только готовый промпт без пояснений:">
+            <span>«Переведи этот промпт для генерации изображения на точный профессиональный английский, сохранив все детали композиции, света и формата кадра. Выдай только готовый промпт без пояснений:»</span>
+            <button class="btn btn-sm btn-outline">Копировать</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== PROMPT WORKSPACE MODAL ==================== -->
+  <div class="modal-overlay" id="promptModal" hidden aria-modal="true" role="dialog">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-meta-top">
+          <span class="prompt-num" id="modalId">#708</span>
+          <span class="modal-cat-badge" id="modalCategory">Редактирование и доработка изображений</span>
+          <span class="modal-sub-badge" id="modalSubtopic">Ретушь портретов</span>
+        </div>
+        <div class="modal-header-actions">
+          <button class="icon-btn" id="modalFavBtn" title="В избранное" aria-label="В избранное">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </button>
+          <button class="icon-btn" id="modalCloseBtn" title="Закрыть (Esc)" aria-label="Закрыть">&times;</button>
+        </div>
+      </div>
+
+      <div class="modal-body" id="modalBody">
+        <h2 class="modal-title" id="modalTitle"></h2>
+        <p class="modal-purpose" id="modalPurpose"></p>
+
+        <div class="modal-models-row" id="modalModelsRow"></div>
+
+        <!-- Retouching / Upload Steps Banner (only when needsUpload = true) -->
+        <div class="upload-steps-banner" id="modalUploadBanner" hidden>
+          <div class="upload-steps-title">Как применить к вашему фото на arena.ai (режим Direct):</div>
+          <div class="upload-steps-list">
+            <span><strong>1.</strong> Загрузите фото через «+» (Add files)</span>
+            <span><strong>2.</strong> Нажмите <strong>Model ⌄ → Image</strong> и выберите <strong>nano-banana-2</strong> или <strong>seedream-5.0-pro</strong></span>
+            <span><strong>3.</strong> Скопируйте промпт ниже и отправьте</span>
+          </div>
+        </div>
+
+        <!-- Video Auto-Select Notice (only when isVideoGen = true) -->
+        <div class="video-notice-banner" id="modalVideoBanner" hidden>
+          <strong>Подсказка по видео:</strong> в видео-разделе платформы конкретные видео-модели подбираются автоматически — просто переключитесь в режим генерации видео и отправьте этот промпт.
+        </div>
+
+        <!-- Showcase Example Section (Before/After OR Image OR Text Output) -->
+        <div class="modal-example" id="modalExample" hidden></div>
+
+        <!-- Interactive Variable Filler -->
+        <div class="filler-section" id="modalFillerSection" hidden>
+          <div class="filler-head">
+            <h4>Подставьте свои данные (необязательно)</h4>
+            <button class="btn-link" id="modalResetVars">Сбросить поля</button>
+          </div>
+          <div class="filler-inputs" id="modalFillerInputs"></div>
+        </div>
+
+        <!-- Photo Quick Modifiers (only for Photo & Retouching prompts Cat 11-15) -->
+        <div class="photo-mods-section" id="modalPhotoMods" hidden>
+          <div class="photo-mods-row">
+            <span class="mods-label">Формат кадра:</span>
+            <div class="mods-chips" id="aspectChips">
+              <button class="mod-chip" data-mod-type="aspect" data-val="вертикальный формат 3:4 (для WB/Ozon)">3:4 WB/Ozon</button>
+              <button class="mod-chip" data-mod-type="aspect" data-val="квадратный формат 1:1">1:1 Квадрат</button>
+              <button class="mod-chip" data-mod-type="aspect" data-val="вертикальный формат 9:16 (для Reels/Stories)">9:16 Stories</button>
+              <button class="mod-chip" data-mod-type="aspect" data-val="широкоформатный 16:9">16:9 Баннер</button>
+            </div>
+          </div>
+          <div class="photo-mods-row">
+            <span class="mods-label">Усилить свет/стиль:</span>
+            <div class="mods-chips" id="styleChips">
+              <button class="mod-chip" data-mod-type="style" data-val="мягкий студийный свет, коммерческий фотореализм">Студийный свет</button>
+              <button class="mod-chip" data-mod-type="style" data-val="естественный мягкий дневной свет из окна">Дневной свет</button>
+              <button class="mod-chip" data-mod-type="style" data-val="кинематографичная цветокоррекция, мягкое боке, съёмка 85mm">Кино-стиль</button>
+              <button class="mod-chip" data-mod-type="style" data-val="максимальная резкость деталей, естественная текстура, без пластикового эффекта">Ультра-детализация</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Prompt Preview -->
+        <div class="prompt-box">
+          <div class="prompt-box-head">
+            <span>Готовый промпт</span>
+            <span class="prompt-box-hint" id="modalFilledHint">Подсвеченные поля можно заполнить выше</span>
+          </div>
+          <div class="prompt-rendered" id="modalPromptRendered"></div>
+        </div>
+
+        <!-- Author Tip -->
+        <div class="tip-box" id="modalTipBox">
+          <span class="tip-icon">💡</span>
+          <div>
+            <strong>Совет:</strong> <span id="modalTip"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="modal-nav-arrows">
+          <button class="btn btn-ghost btn-sm" id="modalPrevBtn">&larr; Пред.</button>
+          <button class="btn btn-ghost btn-sm" id="modalNextBtn">След. &rarr;</button>
+        </div>
+        <div class="modal-copy-actions">
+          <button class="btn btn-outline" id="modalCopyRawBtn">Шаблон</button>
+          <button class="btn btn-primary" id="modalCopyBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Скопировать промпт</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Image Lightbox -->
+  <div class="lightbox" id="lightbox" hidden>
+    <button class="lightbox-close" id="lightboxClose" aria-label="Закрыть">&times;</button>
+    <img id="lightboxImg" src="" alt="Увеличенный пример генерации" />
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>
+        <strong>Дмитрий НейроШеф</strong> · Интерактивная база 1000 промптов · Версия 2.0
+      </div>
+      <div class="footer-note">
+        Все 1000 промптов и примеры работают локально в браузере без VPN и сторонних сервисов.
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Local Self-Contained Data & Logic (Zero External CDNs) -->
+  <script src="prompts-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
