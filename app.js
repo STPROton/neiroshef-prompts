@@ -15,7 +15,7 @@
   const PROMPTS_BY_ID = new Map(DB.prompts.map((p) => [p.id, p]));
 
   const STORAGE_FAVS = "neuroshef_favs_v2";
-  const STORAGE_THEME = "neuroshef_theme_v2";
+  const STORAGE_THEME = "neuroshef_theme_v3";
   const PAGE_SIZE = 48;
 
   // Quick follow-up refiners for the Guide tab
@@ -113,7 +113,7 @@
   function initTheme() {
     const urlTheme = new URLSearchParams(window.location.search).get("theme");
     const saved = localStorage.getItem(STORAGE_THEME);
-    const theme = urlTheme === "dark" || urlTheme === "light" ? urlTheme : (saved || "light");
+    const theme = urlTheme === "dark" || urlTheme === "light" ? urlTheme : (saved || "dark");
     document.documentElement.setAttribute("data-theme", theme);
     $("#themeToggle").addEventListener("click", () => {
       const current = document.documentElement.getAttribute("data-theme");
@@ -582,11 +582,14 @@
           <span class="media-badge">Пример генерации</span>
         </div>
       `;
-    } else if (ex && ex.type === "visual-recipe" && ex.previewImage) {
+    } else if (ex && ex.type === "text") {
       mediaHtml = `
-        <div class="p-card-media" data-open-prompt="${p.id}">
-          <img src="${escapeHtml(ex.previewImage)}" alt="${escapeHtml(p.title)}" loading="lazy" />
-          <span class="media-badge ba-badge">${escapeHtml(ex.previewBadge || "Пример исходника")}</span>
+        <div class="p-card-text-ex" data-open-prompt="${p.id}">
+          <div class="p-card-text-ex-head">
+            <span class="text-ex-pill">✨ Пример ответа ИИ</span>
+            <span class="text-ex-model">${escapeHtml(cleanModelSearchId(ex.model))}</span>
+          </div>
+          <div class="p-card-text-ex-body">${escapeHtml(ex.output)}</div>
         </div>
       `;
     }
@@ -597,7 +600,7 @@
       .join("");
 
     return `
-      <article class="p-card ${ex ? "has-example" : ""}">
+      <article class="p-card ${ex ? "has-example" : ""} ${mediaHtml ? "has-media" : "text-only"}">
         ${mediaHtml}
         <div class="p-card-body">
           <div class="p-card-top">
@@ -605,7 +608,6 @@
               <span class="prompt-num">#${p.id}</span>
               ${p.subtopic ? `<span class="tag-sub" title="${escapeHtml(p.subtopic)}">${escapeHtml(p.subtopic)}</span>` : ""}
               ${p.needsUpload ? `<span class="tag-upload">📎 Своё фото</span>` : ""}
-              ${ex && (ex.type === "text" || (ex.type === "visual-recipe" && !ex.previewImage)) ? `<span class="tag-text-ex">✨ Есть пример</span>` : ""}
             </div>
             <button class="fav-star ${isFav ? "active" : ""}" data-toggle-fav="${p.id}" title="В избранное" aria-label="В избранное">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -613,7 +615,9 @@
           </div>
           <h3 class="p-card-title" data-open-prompt="${p.id}">${escapeHtml(p.title)}</h3>
           <p class="p-card-purpose">${escapeHtml(p.purpose)}</p>
-          <div class="p-card-preview" data-open-prompt="${p.id}">${escapeHtml(p.prompt)}</div>
+          <div class="p-card-preview" data-open-prompt="${p.id}">
+            <div class="p-card-preview-text">${escapeHtml(p.prompt)}</div>
+          </div>
           <div class="p-card-models">${modelsHtml}</div>
         </div>
         <div class="p-card-actions">
@@ -1436,7 +1440,22 @@
     renderBuilderForm(true);
     renderGuideExtras();
     bindEvents();
+    const params = new URLSearchParams(window.location.search);
+    const urlCat = Number(params.get("cat"));
+    if (urlCat >= 1 && urlCat <= 20) {
+      state.category = urlCat;
+      syncSidebarActive();
+      renderSubtopics();
+    }
     applyFiltersAndRender();
+    const urlView = params.get("view");
+    if (urlView && ["catalog", "showcase", "builder", "guide"].includes(urlView)) {
+      switchView(urlView);
+    }
+    const urlModal = Number(params.get("modal"));
+    if (urlModal >= 1 && urlModal <= 1000) {
+      openPromptModal(urlModal);
+    }
   }
 
   init();

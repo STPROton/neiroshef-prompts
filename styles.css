@@ -3,6 +3,7 @@
    ========================================================================== */
 
 :root {
+  color-scheme: light;
   --bg: #f4f8f5;
   --surface: #ffffff;
   --surface-2: #edf5ef;
@@ -56,6 +57,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: #08110c;
   --surface: #0f1d15;
   --surface-2: #16291f;
@@ -591,12 +593,16 @@ img {
 .ba-tag {
   position: absolute;
   top: 10px;
-  padding: 4px 9px;
+  max-width: calc(50% - 14px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 4px 8px;
   border-radius: 7px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.02em;
-  background: rgba(15, 23, 42, 0.72);
+  letter-spacing: 0.01em;
+  background: rgba(15, 23, 42, 0.78);
   color: #fff;
   backdrop-filter: blur(4px);
   pointer-events: none;
@@ -1076,6 +1082,8 @@ img {
 .direct-table-wrap {
   margin-top: 14px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
 }
 
 .direct-table {
@@ -1131,8 +1139,9 @@ img {
 /* ==================== PROMPT CARDS ==================== */
 .prompt-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 305px), 1fr));
   gap: 16px;
+  align-items: stretch;
 }
 
 .p-card {
@@ -1144,6 +1153,7 @@ img {
   overflow: hidden;
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
   box-shadow: var(--shadow-xs);
+  min-width: 0;
 }
 
 .p-card:hover {
@@ -1166,17 +1176,75 @@ img {
   background: var(--surface-2);
   overflow: hidden;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .p-card-media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 22%;
   transition: transform 0.3s ease;
 }
 
 .p-card:hover .p-card-media img {
   transform: scale(1.03);
+}
+
+/* Text example visual header matching photo aspect ratio so mixed rows align seamlessly */
+.p-card-text-ex {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  padding: 12px 14px 14px;
+  background: linear-gradient(180deg, var(--primary-soft) 0%, var(--surface-2) 100%);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.p-card-text-ex-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.text-ex-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--primary);
+  color: var(--primary-fg);
+  white-space: nowrap;
+}
+
+.text-ex-model {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.p-card-text-ex-body {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
 }
 
 /* Split preview thumbnail for Before/After cards in catalog */
@@ -1192,6 +1260,7 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 20%;
 }
 
 .ba-thumb::after {
@@ -1326,6 +1395,7 @@ img {
 .p-card-purpose {
   margin: 0;
   font-size: 13px;
+  line-height: 1.45;
   color: var(--text-secondary);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1334,24 +1404,40 @@ img {
 }
 
 .p-card-preview {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   font-size: 12.5px;
   color: var(--text-muted);
   background: var(--surface-2);
   border-radius: 9px;
-  padding: 9px 11px;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  line-height: 1.45;
+  padding: 10px 12px;
+  line-height: 1.5;
   cursor: pointer;
+  min-height: 84px;
+  overflow: hidden;
+}
+
+.p-card-preview-text {
+  position: absolute;
+  inset: 10px 12px;
+  display: block;
+  overflow: hidden;
+  word-break: break-word;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%);
+}
+
+/* Text-only cards: comfortable 4-line height in all-text rows, and automatically fill 100% of stretched height next to photo cards with ZERO empty void! */
+.p-card.text-only .p-card-preview {
+  min-height: 98px;
 }
 
 .p-card-models {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin-top: auto;
   padding-top: 4px;
 }
 
@@ -1428,8 +1514,9 @@ img {
 
 .showcase-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 20px;
+  align-items: stretch;
 }
 
 .sc-card {
@@ -1440,15 +1527,27 @@ img {
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
 }
 
 .sc-media {
   padding: 12px 12px 0;
 }
 
+.sc-card .ba-slider,
+.sc-card .ba-slider.ratio-3-4 {
+  aspect-ratio: 4 / 3.4;
+}
+
+.sc-card .ba-slider .ba-tag {
+  font-size: 10px;
+  padding: 3px 7px;
+  max-width: calc(50% - 12px);
+}
+
 .sc-img-wrap {
   position: relative;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 4 / 3.4;
   border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--surface-2);
@@ -1459,6 +1558,7 @@ img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 22%;
 }
 
 .sc-body {
@@ -1509,6 +1609,11 @@ img {
   padding-top: 8px;
   display: flex;
   gap: 8px;
+}
+
+.sc-foot .btn {
+  white-space: normal;
+  text-align: center;
 }
 
 /* ==================== BUILDER VIEW ==================== */
@@ -1610,6 +1715,12 @@ img {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  align-items: center;
+}
+
+.builder-actions .btn {
+  padding: 9px 13px;
+  font-size: 13.5px;
 }
 
 /* ==================== GUIDE VIEW ==================== */
@@ -1625,6 +1736,7 @@ img {
   border-radius: var(--radius-lg);
   padding: 22px;
   box-shadow: var(--shadow-xs);
+  min-width: 0;
 }
 
 .guide-card.accent-photo {
@@ -1924,7 +2036,7 @@ img {
 
 .filler-inputs {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   gap: 10px;
 }
 
@@ -2265,7 +2377,22 @@ img {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1024px) {
+  .topbar-inner {
+    padding: 0 14px;
+    gap: 10px;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .nav-btn {
+    padding: 7px 10px;
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 820px) {
   .topbar {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -2289,19 +2416,12 @@ img {
     white-space: normal;
     line-height: 1.35;
   }
-  .hero-cta-row .btn {
-    width: 100%;
-    white-space: normal;
-  }
   .workspace {
-    padding: 14px 12px 48px;
+    padding: 16px 14px 48px;
   }
   .topbar-inner {
-    padding: 0 12px;
+    padding: 0 14px;
     gap: 8px;
-  }
-  .brand-sub {
-    display: none;
   }
   .main-nav {
     position: fixed;
@@ -2326,7 +2446,25 @@ img {
     display: none;
   }
   body {
-    padding-bottom: 64px;
+    padding-bottom: 66px;
+  }
+  .toast {
+    bottom: 78px;
+    max-width: calc(100vw - 24px);
+    text-align: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-cta-row .btn {
+    width: 100%;
+    white-space: normal;
+  }
+  .workspace {
+    padding: 14px 12px 48px;
+  }
+  .page-section {
+    padding: 20px 12px 52px;
   }
   .search-row {
     flex-wrap: wrap;
@@ -2346,6 +2484,22 @@ img {
     border-radius: 0;
   }
   .modal-footer {
+    flex-wrap: wrap;
+  }
+  .ba-tag {
+    font-size: 10px;
+    padding: 3px 7px;
+    max-width: calc(50% - 12px);
+  }
+}
+
+@media (max-width: 420px) {
+  .p-card-actions .btn {
+    padding: 8px 8px;
+    font-size: 12.5px;
+    white-space: normal;
+  }
+  .spotlight-foot {
     flex-wrap: wrap;
   }
 }
