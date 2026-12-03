@@ -89,24 +89,37 @@
   }
 
   async function copyToClipboard(text, successMsg = "Промпт скопирован в буфер обмена!") {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
+    let copied = false;
+    // 1. Modern Clipboard API
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
         await navigator.clipboard.writeText(text);
-      } else {
+        copied = true;
+      } catch {}
+    }
+    // 2. Fallback: execCommand("copy")
+    if (!copied) {
+      try {
         const ta = document.createElement("textarea");
         ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.left = "-9999px";
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
         document.body.appendChild(ta);
         ta.focus();
         ta.select();
-        document.execCommand("copy");
+        ta.setSelectionRange(0, text.length);
+        copied = document.execCommand("copy");
         ta.remove();
-      }
-      showToast(successMsg);
-    } catch {
-      showToast("Не удалось скопировать автоматически — выделите текст вручную");
+      } catch {}
     }
+    // 3. Cross-origin iframe bridge to parent portal
+    if (!copied && window.self !== window.top) {
+      try {
+        window.parent.postMessage({ type: "neiroshef-copy", text }, "*");
+        copied = true;
+      } catch {}
+    }
+    showToast(copied ? successMsg : "Не удалось скопировать автоматически — выделите текст вручную");
   }
 
   // ==================== THEME ====================
