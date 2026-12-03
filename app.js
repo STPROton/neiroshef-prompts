@@ -16,7 +16,7 @@
 
   const STORAGE_FAVS = "neuroshef_favs_v2";
   const STORAGE_THEME = "neuroshef_theme_v3";
-  const PAGE_SIZE = 48;
+  const PAGE_SIZE = 50;
 
   // Quick follow-up refiners for the Guide tab
   const QUICK_REFINERS = [
