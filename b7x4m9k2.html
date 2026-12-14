@@ -8,7 +8,7 @@
   <title>База 1000 промптов · Дмитрий Нейрошеф</title>
   <link rel="icon" type="image/png" href="favicon.png?v=3" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <!-- Sticky Top Navigation -->
@@ -253,29 +253,34 @@
     </section>
   </main>
 
-  <!-- ==================== VIEW 3: PROMPT BUILDER 2.0 ==================== -->
+  <!-- ==================== VIEW 3: PROMPT BUILDER 3.0 ==================== -->
   <main id="view-builder" class="view">
     <section class="page-section narrow">
       <div class="section-head">
         <div class="builder-head-row">
           <div>
-            <span class="section-tag">Инструмент 2.0</span>
-            <h1>Конструктор своего промпта</h1>
-            <p class="section-sub">Выберите готовый пресет, нажимайте быстрые чипы света, оптики и формата — или нажмите «Случайная идея» для вдохновения.</p>
+            <span class="section-tag">Простой конструктор промптов</span>
+            <h1>Соберите свой запрос за 30 секунд</h1>
+            <p class="section-sub">Выберите понятную задачу ниже, нажмите готовый шаблон или просто заполните пару полей своими словами — конструктор сам соберёт сильный промпт для нейросети.</p>
           </div>
-          <div class="builder-mode-switch">
-            <button class="pill pill-photo active" data-bmode="photo">Режим: Фото и видео</button>
-            <button class="pill" data-bmode="text">Режим: Текст, бизнес, код</button>
+          <div class="builder-mode-tabs" id="builderModeTabs" role="tablist" aria-label="Категории конструктора">
+            <button class="bmode-tab active" data-bmode="photo">🖼️ Создание фото</button>
+            <button class="bmode-tab" data-bmode="retouch">✨ Ретушь фото</button>
+            <button class="bmode-tab" data-bmode="text">✍️ Написать текст</button>
+            <button class="bmode-tab" data-bmode="study">🎓 Учёба и разбор</button>
+            <button class="bmode-tab" data-bmode="work">💼 Работа и бизнес</button>
+            <button class="bmode-tab" data-bmode="video">🎬 Видео и ролики</button>
           </div>
         </div>
         <div class="builder-presets-wrap">
-          <span class="builder-presets-label">Быстрые пресеты:</span>
+          <span class="builder-presets-label">Готовые шаблоны:</span>
           <div class="builder-presets" id="builderPresets"></div>
         </div>
       </div>
 
       <div class="builder-grid">
         <div class="builder-left-col">
+          <div class="builder-tip-banner" id="builderTipBanner" hidden></div>
           <div class="builder-chips-panel" id="builderChipsPanel"></div>
           <div class="builder-form" id="builderForm">
             <!-- Dynamically populated by JS based on mode -->
@@ -506,6 +511,6 @@
 
   <!-- Local Self-Contained Data & Logic (Zero External CDNs) -->
   <script src="prompts-data.js?v=6"></script>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
