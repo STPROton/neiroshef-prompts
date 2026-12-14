@@ -175,7 +175,7 @@
         ta.remove();
       } catch {}
     }
-    // 3. Cross-origin iframe bridge to parent portal
+    // 3. Cross-origin iframe bridge to parent portal (always assist when embedded)
     if (!copied && window.self !== window.top) {
       try {
         window.parent.postMessage({ type: "neiroshef-copy", text }, "*");
@@ -183,6 +183,7 @@
       } catch {}
     }
     showToast(copied ? successMsg : "Не удалось скопировать автоматически — выделите текст вручную");
+    return copied;
   }
 
   // ==================== THEME ====================
@@ -213,9 +214,9 @@
     const ratioClass = ex.aspect === "3:4" ? "ratio-3-4" : "";
     return `
       <div class="ba-slider ${ratioClass}" data-ba-slider="${idSuffix}" tabindex="0" aria-label="Сравнение До и После">
-        <img src="${escapeHtml(ex.beforeImage)}" alt="${escapeHtml(ex.beforeLabel || "До")}" loading="lazy" />
+        <img src="${escapeHtml(ex.beforeImage)}" alt="${escapeHtml(ex.beforeLabel || "До")}" loading="lazy" draggable="false" />
         <div class="ba-after-wrap">
-          <img src="${escapeHtml(ex.afterImage)}" alt="${escapeHtml(ex.afterLabel || "После")}" loading="lazy" />
+          <img src="${escapeHtml(ex.afterImage)}" alt="${escapeHtml(ex.afterLabel || "После")}" loading="lazy" draggable="false" />
         </div>
         <div class="ba-divider"></div>
         <div class="ba-handle" aria-hidden="true">&harr;</div>
@@ -240,7 +241,7 @@
       let percent = 50;
 
       function setPos(pct) {
-        percent = Math.max(2, Math.min(98, pct));
+        percent = Math.max(0, Math.min(100, pct));
         afterWrap.style.clipPath = `inset(0 0 0 ${percent}%)`;
         divider.style.left = `${percent}%`;
         handle.style.left = `${percent}%`;
@@ -248,29 +249,46 @@
 
       function updateFromClientX(clientX) {
         const rect = slider.getBoundingClientRect();
+        if (!rect.width) return;
         const pct = ((clientX - rect.left) / rect.width) * 100;
         setPos(pct);
         if (hint) hint.style.opacity = "0";
       }
 
+      slider.addEventListener("dragstart", (e) => e.preventDefault());
+
       slider.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+        e.preventDefault();
         dragging = true;
-        slider.setPointerCapture(e.pointerId);
+        try {
+          slider.setPointerCapture(e.pointerId);
+        } catch {}
         updateFromClientX(e.clientX);
       });
 
       slider.addEventListener("pointermove", (e) => {
         if (!dragging) return;
+        e.preventDefault();
         updateFromClientX(e.clientX);
       });
 
-      const stopDrag = () => { dragging = false; };
+      const stopDrag = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        try {
+          if (e && e.pointerId !== undefined) slider.releasePointerCapture(e.pointerId);
+        } catch {}
+      };
       slider.addEventListener("pointerup", stopDrag);
       slider.addEventListener("pointercancel", stopDrag);
+      slider.addEventListener("lostpointercapture", () => { dragging = false; });
 
       slider.addEventListener("keydown", (e) => {
         if (e.key === "ArrowLeft") { setPos(percent - 5); e.preventDefault(); }
         if (e.key === "ArrowRight") { setPos(percent + 5); e.preventDefault(); }
+        if (e.key === "Home") { setPos(0); e.preventDefault(); }
+        if (e.key === "End") { setPos(100); e.preventDefault(); }
       });
 
       setPos(50);
@@ -279,10 +297,11 @@
 
   // Helper: extract clean searchable model string for arena.ai Search models input
   function cleanModelSearchId(label) {
-    if (label.includes("Nano Banana 3")) return "Nano Banana 3";
     if (label.includes("nano-banana-2")) return "nano-banana-2";
     if (label.includes("gpt-image-2.6")) return "gpt-image-2.6-flare";
-    if (label.includes("Max")) return "Max";
+    if (label.includes("seedream-5.5")) return "seedream-5.5";
+    if (label.includes("seedream-5.0-pro")) return "seedream-5.0-pro";
+    if (label.includes("mai-image-2.7")) return "mai-image-2.7";
     return label;
   }
 
@@ -318,9 +337,10 @@
           <div style="font-size:12.5px;color:var(--text-secondary)"><strong>Фото и ретушь (Model ⌄ → Image):</strong></div>
           <div class="direct-models-row">
             ${renderModelChip("nano-banana-2", true, true)}
+            ${renderModelChip("seedream-5.5", true, false)}
             ${renderModelChip("seedream-5.0-pro", true, false)}
-            ${renderModelChip("ideogram-4.5", true, false)}
-            ${renderModelChip("qwen-image-2.0-pro", true, false)}
+            ${renderModelChip("gpt-image-2.6-flare", true, false)}
+            ${renderModelChip("mai-image-2.7", true, false)}
           </div>
           <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px"><strong>Текст, WB/Ozon и код (Model ⌄ → Text / Code):</strong></div>
           <div class="direct-models-row">
@@ -595,10 +615,10 @@
       };
     } else if (state.quick === "photo") {
       cfg = {
-        title: "Лучшие модели 2026 для генерации и ретуши фото",
-        tab: "Image / Flow",
-        models: ["Nano Banana 3", "nano-banana-2", "seedream-5.0-pro", "gpt-image-2.6-flare", "ideogram-4.5"],
-        tip: "Для кинематографичных портретов и 2K-генераций берите Nano Banana 3 (в бонусной платформе Flow), на основной платформе (Model ⌄ → Image): nano-banana-2 для ретуши, seedream-5.0-pro и gpt-image-2.6-flare для предметки WB/Ozon и портретов.",
+        title: "Топ-5 моделей на arena.ai (Direct) для генерации и ретуши фото",
+        tab: "Image",
+        models: ["seedream-5.5", "seedream-5.0-pro", "nano-banana-2", "gpt-image-2.6-flare", "mai-image-2.7"],
+        tip: "Откройте Model ⌄ → Image: для ретуши и замены фона берите nano-banana-2, для кино-портретов и предметки WB/Ozon — seedream-5.5 и seedream-5.0-pro, для дизайна, стикеров и точной графики — gpt-image-2.6-flare и mai-image-2.7. Клик по чипу копирует точный код для поиска.",
         isPhoto: true,
         isRetouch: false,
       };
@@ -606,8 +626,8 @@
       cfg = {
         title: "Лучшие модели на arena.ai (Direct) для селлеров WB и Ozon",
         tab: "Image + Text",
-        models: ["seedream-5.0-pro", "nano-banana-2", "gpt-image-2.6-flare", "claude-sonnet-5-5-high", "gpt-6-luna-max"],
-        tip: "Для предметных фото и белого фона (вкладка Image): seedream-5.0-pro, nano-banana-2 и gpt-image-2.6-flare. Для SEO-названий, описаний карточек и ответов на отзывы (вкладка Text): claude-sonnet-5-5-high и gpt-6-luna-max.",
+        models: ["seedream-5.0-pro", "seedream-5.5", "nano-banana-2", "gpt-image-2.6-flare", "claude-sonnet-5-5-high", "gpt-6-luna-max"],
+        tip: "Для предметных фото и белого фона (вкладка Image): seedream-5.0-pro, seedream-5.5, nano-banana-2 и gpt-image-2.6-flare. Для SEO-названий, описаний карточек и ответов на отзывы (вкладка Text): claude-sonnet-5-5-high и gpt-6-luna-max.",
         isPhoto: true,
         isRetouch: false,
       };
@@ -623,10 +643,10 @@
       };
     } else {
       cfg = {
-        title: "Топ-модели 2026 (кликните по чипу, чтобы скопировать ID для поиска)",
+        title: "Топ-модели на arena.ai (кликните по чипу, чтобы скопировать точный код для поиска)",
         tab: "Image / Text / Code",
-        models: ["Nano Banana 3", "nano-banana-2", "seedream-5.0-pro", "gpt-image-2.6-flare", "claude-sonnet-5-5-high", "gpt-6-luna-max", "gemini-omni-1.2-flash"],
-        tip: "Выберите слева любую из 20 групп — здесь сразу появится точная подсказка, какие модели лучше всего подходят именно для этой задачи.",
+        models: ["seedream-5.5", "seedream-5.0-pro", "nano-banana-2", "gpt-image-2.6-flare", "mai-image-2.7", "claude-sonnet-5-5-high", "gpt-6-luna-max"],
+        tip: "Выберите слева любую из 20 групп — здесь сразу появится точная подсказка, какие модели в режиме Direct лучше всего подходят именно для этой задачи.",
         isPhoto: false,
         isRetouch: false,
       };
@@ -1005,9 +1025,10 @@
     syncModalFavBtn();
 
     // Prev / Next availability
-    const idxInList = state.filteredList.findIndex((item) => item.id === p.id);
+    const navPool = state.view === "showcase" && state.showcaseList && state.showcaseList.length ? state.showcaseList : state.filteredList;
+    const idxInList = navPool.findIndex((item) => item.id === p.id);
     $("#modalPrevBtn").disabled = idxInList <= 0;
-    $("#modalNextBtn").disabled = idxInList === -1 || idxInList >= state.filteredList.length - 1;
+    $("#modalNextBtn").disabled = idxInList === -1 || idxInList >= navPool.length - 1;
 
     renderLivePromptText();
 
@@ -1018,9 +1039,15 @@
   }
 
   function closePromptModal() {
+    const closingId = state.activePromptId;
     $("#promptModal").hidden = true;
     document.body.style.overflow = "";
     state.activePromptId = null;
+    if (closingId) {
+      const card = $(`[data-card-id="${closingId}"]`);
+      const p = PROMPTS_BY_ID.get(closingId);
+      if (card && p) card.outerHTML = renderCardHTML(p);
+    }
   }
 
   function syncModalFavBtn() {
@@ -1140,10 +1167,12 @@
     });
 
     if (!list.length) {
+      state.showcaseList = [];
       grid.innerHTML = "";
       if (emptyEl) emptyEl.hidden = false;
       return;
     }
+    state.showcaseList = list;
     if (emptyEl) emptyEl.hidden = true;
 
     const isMasonry = state.showcaseLayout === "masonry" && state.showcaseFilter !== "text";
@@ -1300,7 +1329,7 @@
         },
       },
       {
-        label: "🎬 Кино-портрет (Nano Banana 3)",
+        label: "🎬 Кино-портрет (Seedream 5.5)",
         values: {
           action: "Кинематографичный кадр из полнометражного фильма, снятый на 35мм плёнку",
           subject: "Герой в тёмном плаще стоит под моросящим вечерним дождём, капли на плечах, задумчивый взгляд в сторону",
@@ -1627,9 +1656,14 @@
   function applyRandomBuilderIdea() {
     const pool = BUILDER_RANDOM_IDEAS[state.builderMode] || [];
     if (!pool.length) return;
-    const idea = pool[Math.floor(Math.random() * pool.length)];
+    let nextIdx = Math.floor(Math.random() * pool.length);
+    if (pool.length > 1 && nextIdx === state.lastRandomIdeaIdx) {
+      nextIdx = (nextIdx + 1) % pool.length;
+    }
+    state.lastRandomIdeaIdx = nextIdx;
+    const idea = pool[nextIdx];
     state.builderPresetIdx = -1;
-    // Also pick 1-2 fun matching chips in photo mode
+    // Also pick 1-2 fun matching chips
     const groups = BUILDER_CHIPS[state.builderMode] || [];
     state.builderChips = {};
     groups.forEach((g) => {
@@ -1983,6 +2017,7 @@
 
     $("#modalResetVars").addEventListener("click", () => {
       state.activeVars = {};
+      if (state.activePromptId) state.cardVars.delete(state.activePromptId);
       $$("#modalFillerInputs input").forEach((inp) => (inp.value = ""));
       renderLivePromptText();
     });
@@ -2198,8 +2233,9 @@
   }
 
   function navigateModal(delta) {
-    const idx = state.filteredList.findIndex((p) => p.id === state.activePromptId);
-    const next = state.filteredList[idx + delta];
+    const navPool = state.view === "showcase" && state.showcaseList && state.showcaseList.length ? state.showcaseList : state.filteredList;
+    const idx = navPool.findIndex((p) => p.id === state.activePromptId);
+    const next = navPool[idx + delta];
     if (next) openPromptModal(next.id);
   }
 

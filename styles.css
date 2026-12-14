@@ -573,7 +573,8 @@ img {
   border-radius: var(--radius-md);
   background: var(--surface-2);
   user-select: none;
-  touch-action: pan-y;
+  -webkit-user-select: none;
+  touch-action: none;
   cursor: ew-resize;
   aspect-ratio: 4 / 3;
 }
@@ -1754,8 +1755,8 @@ img {
   font-size: 14px;
   line-height: 1.6;
   white-space: pre-wrap;
-  min-height: 180px;
-  max-height: 420px;
+  min-height: 160px;
+  max-height: 320px;
   overflow-y: auto;
 }
 
