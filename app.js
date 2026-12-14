@@ -297,12 +297,19 @@
 
   // Helper: extract clean searchable model string for arena.ai Search models input
   function cleanModelSearchId(label) {
-    if (label.includes("nano-banana-2")) return "nano-banana-2";
+    if (!label) return "";
+    if (/nano[\s-]?banana/i.test(label)) return "nano-banana-2";
     if (label.includes("gpt-image-2.6")) return "gpt-image-2.6-flare";
     if (label.includes("seedream-5.5")) return "seedream-5.5";
     if (label.includes("seedream-5.0-pro")) return "seedream-5.0-pro";
     if (label.includes("mai-image-2.7")) return "mai-image-2.7";
     return label;
+  }
+
+  function displayModelBadge(label) {
+    if (!label) return "";
+    if (/nano[\s-]?banana/i.test(label)) return "Nano Banana 2/3";
+    return cleanModelSearchId(label);
   }
 
   function renderModelChip(label, isPhoto = false, isTop = false) {
@@ -336,7 +343,7 @@
           </div>
           <div style="font-size:12.5px;color:var(--text-secondary)"><strong>Фото и ретушь (Model ⌄ → Image):</strong></div>
           <div class="direct-models-row">
-            ${renderModelChip("nano-banana-2", true, true)}
+            ${renderModelChip("Nano Banana 2/3", true, true)}
             ${renderModelChip("seedream-5.5", true, false)}
             ${renderModelChip("seedream-5.0-pro", true, false)}
             ${renderModelChip("gpt-image-2.6-flare", true, false)}
@@ -398,7 +405,7 @@
       </div>
       ${mediaHtml}
       <div class="spotlight-foot">
-        <span class="spotlight-caption" title="${escapeHtml(active.title)}">${escapeHtml(active.title)} · ${escapeHtml(cleanModelSearchId(ex.model))}</span>
+        <span class="spotlight-caption" title="${escapeHtml(active.title)}">${escapeHtml(active.title)} · ${escapeHtml(displayModelBadge(ex.model))}</span>
         <button class="btn btn-sm btn-primary" data-open-prompt="${active.id}">Открыть промпт</button>
       </div>
     `;
@@ -615,10 +622,10 @@
       };
     } else if (state.quick === "photo") {
       cfg = {
-        title: "Топ-5 моделей на arena.ai (Direct) для генерации и ретуши фото",
+        title: "Топ-5 моделей для генерации и ретуши фото",
         tab: "Image",
-        models: ["seedream-5.5", "seedream-5.0-pro", "nano-banana-2", "gpt-image-2.6-flare", "mai-image-2.7"],
-        tip: "Откройте Model ⌄ → Image: для ретуши и замены фона берите nano-banana-2, для кино-портретов и предметки WB/Ozon — seedream-5.5 и seedream-5.0-pro, для дизайна, стикеров и точной графики — gpt-image-2.6-flare и mai-image-2.7. Клик по чипу копирует точный код для поиска.",
+        models: ["seedream-5.5", "seedream-5.0-pro", "Nano Banana 2/3", "gpt-image-2.6-flare", "mai-image-2.7"],
+        tip: "Откройте Model ⌄ → Image: для ретуши и замены фона берите Nano Banana 2/3 (на бонусной платформе доступна новейшая Nano Banana 3 до 2K), для портретов и предметки WB/Ozon — seedream-5.5 и seedream-5.0-pro, для дизайна и стикеров — gpt-image-2.6-flare и mai-image-2.7. Клик по чипу копирует точный код для поиска.",
         isPhoto: true,
         isRetouch: false,
       };
@@ -626,8 +633,8 @@
       cfg = {
         title: "Лучшие модели на arena.ai (Direct) для селлеров WB и Ozon",
         tab: "Image + Text",
-        models: ["seedream-5.0-pro", "seedream-5.5", "nano-banana-2", "gpt-image-2.6-flare", "claude-sonnet-5-5-high", "gpt-6-luna-max"],
-        tip: "Для предметных фото и белого фона (вкладка Image): seedream-5.0-pro, seedream-5.5, nano-banana-2 и gpt-image-2.6-flare. Для SEO-названий, описаний карточек и ответов на отзывы (вкладка Text): claude-sonnet-5-5-high и gpt-6-luna-max.",
+        models: ["seedream-5.0-pro", "seedream-5.5", "Nano Banana 2/3", "gpt-image-2.6-flare", "claude-sonnet-5-5-high", "gpt-6-luna-max"],
+        tip: "Для предметных фото и белого фона (вкладка Image): seedream-5.0-pro, seedream-5.5, Nano Banana 2/3 и gpt-image-2.6-flare. Для SEO-названий, описаний карточек и ответов на отзывы (вкладка Text): claude-sonnet-5-5-high и gpt-6-luna-max.",
         isPhoto: true,
         isRetouch: false,
       };
@@ -645,7 +652,7 @@
       cfg = {
         title: "Топ-модели на arena.ai (кликните по чипу, чтобы скопировать точный код для поиска)",
         tab: "Image / Text / Code",
-        models: ["seedream-5.5", "seedream-5.0-pro", "nano-banana-2", "gpt-image-2.6-flare", "mai-image-2.7", "claude-sonnet-5-5-high", "gpt-6-luna-max"],
+        models: ["seedream-5.5", "seedream-5.0-pro", "Nano Banana 2/3", "gpt-image-2.6-flare", "mai-image-2.7", "claude-sonnet-5-5-high", "gpt-6-luna-max"],
         tip: "Выберите слева любую из 20 групп — здесь сразу появится точная подсказка, какие модели в режиме Direct лучше всего подходят именно для этой задачи.",
         isPhoto: false,
         isRetouch: false,
@@ -761,7 +768,7 @@
       mediaHtml = `
         <div class="p-card-media ${aspCls} ${portCls}" data-open-prompt="${p.id}">
           <img src="${escapeHtml(ex.image)}" alt="${escapeHtml(p.title)}" loading="lazy" />
-          <span class="media-badge">${escapeHtml(cleanModelSearchId(ex.model || "Пример генерации"))}</span>
+          <span class="media-badge">${escapeHtml(displayModelBadge(ex.model || "Пример генерации"))}</span>
         </div>
       `;
     } else if (ex && ex.type === "text") {
@@ -1186,7 +1193,7 @@
       const renderPinHTML = (p) => {
         const ex = p.example;
         const isFav = state.favorites.has(p.id);
-        const modelShort = cleanModelSearchId(ex.model || "");
+        const modelShort = displayModelBadge(ex.model || "");
         let mediaBlock = "";
 
         if (ex.type === "before-after") {
@@ -1264,7 +1271,7 @@
               <div class="sc-media">
                 <div class="sc-img-wrap ${aspCls} ${portCls}" data-zoom-src="${escapeHtml(ex.image)}" data-zoom-cap="${escapeHtml(p.title + " — " + ex.caption)}">
                   <img src="${escapeHtml(ex.image)}" alt="${escapeHtml(p.title)}" loading="lazy" />
-                  <span class="media-badge">${escapeHtml(cleanModelSearchId(ex.model))}</span>
+                  <span class="media-badge">${escapeHtml(displayModelBadge(ex.model))}</span>
                 </div>
               </div>
             `;
@@ -1311,8 +1318,8 @@
 
   // ==================== PROMPT BUILDER 3.0 VIEW (6 UNIVERSAL BEGINNER CATEGORIES) ====================
   const BUILDER_TIPS = {
-    photo: "💡 Совет: для создания фото с нуля на arena.ai выберите Model ⌄ → Image → seedream-5.5, seedream-5.0-pro или gpt-image-2.6-flare.",
-    retouch: "📎 Как использовать: нажмите «+» (Add files), прикрепите ваше фото → выберите Model ⌄ → Image → nano-banana-2 (или seedream-5.5) → отправьте собранный промпт.",
+    photo: "💡 Совет: для создания фото с нуля на основной платформе (Model ⌄ → Image) берите seedream-5.5, seedream-5.0-pro, gpt-image-2.6-flare или Nano Banana 2/3, а на бонусной платформе доступна новейшая Nano Banana 3 (до 2K).",
+    retouch: "📎 Как использовать: нажмите «+» (Add files), прикрепите ваше фото → выберите Nano Banana 2/3 (на основной платформе или новейшую Nano Banana 3 на бонусной платформе) либо seedream-5.5 → отправьте собранный промпт.",
     text: "💡 Совет: для живого русского текста без штампов лучше всего подходят claude-sonnet-5-5-high и gpt-6-luna-max.",
     study: "💡 Совет: для объяснений, конспектов и задач отлично подходят gpt-6-luna-max, gemini-3.8-flash-high и deepseek-v4.1-flash-max (а для самых сложных разборов — режимы Agent или Max).",
     work: "💡 Совет: для резюме, таблиц Excel, писем клиентам и бизнес-планов выбирайте gpt-6-luna-max или claude-sonnet-5-5-high, а для очень сложных многошаговых задач — режимы Agent или Max.",
