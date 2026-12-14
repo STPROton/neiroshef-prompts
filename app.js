@@ -15,8 +15,16 @@
   const PROMPTS_BY_ID = new Map(DB.prompts.map((p) => [p.id, p]));
 
   const STORAGE_FAVS = "neuroshef_favs_v2";
+  const STORAGE_COLLECTIONS = "neuroshef_collections_v1";
   const STORAGE_THEME = "neuroshef_theme_v3";
   const PAGE_SIZE = 50;
+
+  const DEFAULT_FOLDERS = [
+    { id: "general", name: "📌 Общее", builtin: true },
+    { id: "photo", name: "📸 Фотосессии", builtin: true },
+    { id: "wb", name: "🛍️ WB / Ozon", builtin: true },
+    { id: "work", name: "✍️ Тексты и работа", builtin: true },
+  ];
 
   // Quick follow-up refiners for the Guide tab
   const QUICK_REFINERS = [
@@ -35,12 +43,20 @@
     category: "all", // 'all' or number 1..20
     subtopic: "all",
     quick: "all", // all | retouch | photo | examples | wb | video | featured | favorites
+    activeCollection: "all", // all | folderId
     search: "",
     sort: "priority", // priority | examples | id
     visibleCount: PAGE_SIZE,
-    showcaseFilter: "all", // all | before-after | image | text
+    showcaseFilter: "visual", // visual | before-after | portraits | products | lifestyle | design | video | text | all
+    showcaseLayout: "masonry", // masonry | grid
+    showcaseSearch: "",
     builderMode: "photo", // photo | text
+    builderChips: {}, // { groupId: value }
+    builderPresetIdx: -1,
     favorites: new Set(loadFavorites()),
+    collections: loadCollections(),
+    cardVars: new Map(), // promptId -> { ph: val }
+    openInlineCards: new Set(),
     filteredList: [],
     activePromptId: null,
     activeVars: {},
@@ -59,6 +75,53 @@
     } catch {
       return [];
     }
+  }
+
+  function loadCollections() {
+    try {
+      const raw = localStorage.getItem(STORAGE_COLLECTIONS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.folders) && parsed.map && typeof parsed.map === "object") {
+          return parsed;
+        }
+      }
+    } catch {}
+    return { folders: DEFAULT_FOLDERS.map((f) => ({ ...f })), map: {} };
+  }
+
+  function saveCollections() {
+    try {
+      localStorage.setItem(STORAGE_COLLECTIONS, JSON.stringify(state.collections));
+    } catch {}
+  }
+
+  function getPromptFolderId(id) {
+    return state.collections.map[String(id)] || "general";
+  }
+
+  function getFolderById(fid) {
+    return state.collections.folders.find((f) => f.id === fid) || state.collections.folders[0];
+  }
+
+  function computeLiveStats() {
+    const allEx = DB.prompts.filter((p) => p.example);
+    const ba = allEx.filter((p) => p.example.type === "before-after");
+    const img = allEx.filter((p) => p.example.type === "image");
+    const txt = allEx.filter((p) => p.example.type === "text");
+    const visual = allEx.filter((p) => p.example.type === "before-after" || p.example.type === "image");
+    return {
+      total: allEx.length,
+      visual: visual.length,
+      beforeAfter: ba.length,
+      portraits: visual.filter((p) => p.categoryId === 13).length,
+      products: visual.filter((p) => p.categoryId === 11).length,
+      lifestyle: visual.filter((p) => p.categoryId === 12).length,
+      design: visual.filter((p) => p.categoryId === 14).length,
+      video: visual.filter((p) => p.categoryId === 20).length,
+      text: txt.length,
+      singleImages: img.length,
+    };
   }
 
   function saveFavorites() {
@@ -216,7 +279,9 @@
 
   // Helper: extract clean searchable model string for arena.ai Search models input
   function cleanModelSearchId(label) {
+    if (label.includes("Nano Banana 3")) return "Nano Banana 3";
     if (label.includes("nano-banana-2")) return "nano-banana-2";
+    if (label.includes("gpt-image-2.6")) return "gpt-image-2.6-flare";
     if (label.includes("Max")) return "Max";
     return label;
   }
@@ -231,12 +296,17 @@
   }
 
   // ==================== HERO SPOTLIGHT ====================
+  const HERO_FEATURED_IDS = [706, 735, 629, 630, 704];
+  const TOP_SHOWCASE_ORDER = [706, 629, 630, 603, 634, 602, 735, 704, 502, 504, 505, 533, 519, 510, 682, 673, 695, 970, 973];
+  const TOP_RANK = new Map(TOP_SHOWCASE_ORDER.map((id, idx) => [id, idx]));
+
   function renderHeroSpotlight() {
     const container = $("#heroSpotlight");
+    const curated = HERO_FEATURED_IDS.map((id) => PROMPTS_BY_ID.get(id)).filter((p) => p && p.example);
     const baPrompts = DB.prompts.filter((p) => p.example && p.example.type === "before-after");
     const imgPrompts = DB.prompts.filter((p) => p.example && p.example.type === "image");
     const recipeWithImg = DB.prompts.filter((p) => p.example && p.example.type === "visual-recipe" && p.example.previewImage);
-    const items = baPrompts.length ? baPrompts : imgPrompts.length ? imgPrompts : recipeWithImg;
+    const items = curated.length ? curated : baPrompts.length ? baPrompts : imgPrompts.length ? imgPrompts : recipeWithImg;
 
     if (!items.length) {
       container.innerHTML = `
@@ -432,7 +502,10 @@
       if (state.quick === "wb" && ![6, 11, 15].includes(p.categoryId)) return false;
       if (state.quick === "video" && p.categoryId !== 20) return false;
       if (state.quick === "featured" && !p.featured) return false;
-      if (state.quick === "favorites" && !state.favorites.has(p.id)) return false;
+      if (state.quick === "favorites") {
+        if (!state.favorites.has(p.id)) return false;
+        if (state.activeCollection !== "all" && getPromptFolderId(p.id) !== state.activeCollection) return false;
+      }
 
       if (q) {
         if (exactId !== null && p.id === exactId) return true;
@@ -450,10 +523,8 @@
       list.sort((a, b) => {
         const exScore = (p) =>
           p.example
-            ? p.example.type === "before-after"
+            ? p.example.type === "before-after" || p.example.type === "image"
               ? 5
-              : p.example.type === "image"
-              ? 4
               : p.example.type === "visual-recipe" && p.example.previewImage
               ? 3
               : p.example.type === "text"
@@ -462,6 +533,11 @@
             : 0;
         const diffEx = exScore(b) - exScore(a);
         if (diffEx !== 0) return diffEx;
+        if (exScore(a) === 5 && exScore(b) === 5) {
+          const rA = TOP_RANK.has(a.id) ? TOP_RANK.get(a.id) : 999;
+          const rB = TOP_RANK.has(b.id) ? TOP_RANK.get(b.id) : 999;
+          if (rA !== rB) return rA - rB;
+        }
         const pA = CATS_BY_ID.get(a.categoryId).priority;
         const pB = CATS_BY_ID.get(b.categoryId).priority;
         if (pA !== pB) return pA - pB;
@@ -471,16 +547,18 @@
       list.sort((a, b) => {
         const s = (p) =>
           p.example
-            ? p.example.type === "before-after"
+            ? p.example.type === "before-after" || p.example.type === "image"
               ? 4
-              : p.example.type === "image"
-              ? 3
               : p.example.type === "visual-recipe" && p.example.previewImage
               ? 2
               : 1
             : 0;
         const d = s(b) - s(a);
-        return d !== 0 ? d : a.id - b.id;
+        if (d !== 0) return d;
+        const rA = TOP_RANK.has(a.id) ? TOP_RANK.get(a.id) : 999;
+        const rB = TOP_RANK.has(b.id) ? TOP_RANK.get(b.id) : 999;
+        if (rA !== rB) return rA - rB;
+        return a.id - b.id;
       });
     } else {
       list.sort((a, b) => a.id - b.id);
@@ -517,10 +595,10 @@
       };
     } else if (state.quick === "photo") {
       cfg = {
-        title: "Лучшие модели на arena.ai (Direct) для генерации и ретуши фото",
-        tab: "Image",
-        models: ["nano-banana-2", "seedream-5.0-pro", "ideogram-4.5", "qwen-image-2.0-pro", "Max · Router"],
-        tip: "Откройте Model ⌄ → Image: для ретуши и замены фона берите nano-banana-2, для предметки WB/Ozon, интерьеров и портретов — seedream-5.0-pro, для логотипов и баннеров — ideogram-4.5. Клик по модели копирует её ID для поиска.",
+        title: "Лучшие модели 2026 для генерации и ретуши фото",
+        tab: "Image / Flow",
+        models: ["Nano Banana 3", "nano-banana-2", "seedream-5.0-pro", "gpt-image-2.6-flare", "ideogram-4.5"],
+        tip: "Для кинематографичных портретов и 2K-генераций берите Nano Banana 3 (в бонусной платформе Flow), на основной платформе (Model ⌄ → Image): nano-banana-2 для ретуши, seedream-5.0-pro и gpt-image-2.6-flare для предметки WB/Ozon и портретов.",
         isPhoto: true,
         isRetouch: false,
       };
@@ -528,8 +606,8 @@
       cfg = {
         title: "Лучшие модели на arena.ai (Direct) для селлеров WB и Ozon",
         tab: "Image + Text",
-        models: ["seedream-5.0-pro", "nano-banana-2", "claude-sonnet-5-5-high", "gpt-6-luna-max"],
-        tip: "Для предметных фото и белого фона (вкладка Image): seedream-5.0-pro и nano-banana-2. Для SEO-названий, описаний карточек и ответов на отзывы (вкладка Text): claude-sonnet-5-5-high и gpt-6-luna-max.",
+        models: ["seedream-5.0-pro", "nano-banana-2", "gpt-image-2.6-flare", "claude-sonnet-5-5-high", "gpt-6-luna-max"],
+        tip: "Для предметных фото и белого фона (вкладка Image): seedream-5.0-pro, nano-banana-2 и gpt-image-2.6-flare. Для SEO-названий, описаний карточек и ответов на отзывы (вкладка Text): claude-sonnet-5-5-high и gpt-6-luna-max.",
         isPhoto: true,
         isRetouch: false,
       };
@@ -545,10 +623,10 @@
       };
     } else {
       cfg = {
-        title: "Топ-модели на arena.ai (режим Direct) — кликните по модели, чтобы скопировать для поиска",
+        title: "Топ-модели 2026 (кликните по чипу, чтобы скопировать ID для поиска)",
         tab: "Image / Text / Code",
-        models: ["nano-banana-2", "seedream-5.0-pro", "ideogram-4.5", "claude-sonnet-5-5-high", "gpt-6-luna-max", "deepseek-v4.1-flash-max"],
-        tip: "Выберите слева любую из 20 групп — здесь сразу появится точная подсказка, какие модели в режиме Direct на arena.ai лучше всего подходят именно для этой группы.",
+        models: ["Nano Banana 3", "nano-banana-2", "seedream-5.0-pro", "gpt-image-2.6-flare", "claude-sonnet-5-5-high", "gpt-6-luna-max", "gemini-omni-1.2-flash"],
+        tip: "Выберите слева любую из 20 групп — здесь сразу появится точная подсказка, какие модели лучше всего подходят именно для этой задачи.",
         isPhoto: false,
         isRetouch: false,
       };
@@ -573,6 +651,73 @@
     `;
   }
 
+  function buildCardFilledText(p) {
+    const vars = state.cardVars.get(p.id) || {};
+    let text = p.prompt;
+    if (p.placeholders && p.placeholders.length) {
+      for (const ph of p.placeholders) {
+        const val = (vars[ph] || "").trim();
+        if (val) text = text.split(`[${ph}]`).join(val);
+      }
+    }
+    return text;
+  }
+
+  function renderCardPreviewHTML(p) {
+    const vars = state.cardVars.get(p.id) || {};
+    let html = escapeHtml(p.prompt);
+    if (p.placeholders && p.placeholders.length) {
+      for (const ph of p.placeholders) {
+        const escPh = escapeHtml(ph);
+        const token = `[${escPh}]`;
+        const val = (vars[ph] || "").trim();
+        if (val) {
+          html = html.split(token).join(`<span class="ph-filled">${escapeHtml(val)}</span>`);
+        } else {
+          html = html.split(token).join(`<span class="ph-unfilled">[${escPh}]</span>`);
+        }
+      }
+    }
+    return html;
+  }
+
+  function getCardFilledCount(p) {
+    if (!p.placeholders || !p.placeholders.length) return 0;
+    const vars = state.cardVars.get(p.id) || {};
+    return p.placeholders.filter((ph) => (vars[ph] || "").trim().length > 0).length;
+  }
+
+  function renderCollectionsBar() {
+    const bar = $("#collectionsBar");
+    if (!bar) return;
+    if (state.quick !== "favorites") {
+      bar.hidden = true;
+      bar.innerHTML = "";
+      return;
+    }
+    bar.hidden = false;
+    const totalFavs = state.favorites.size;
+    const folderCounts = new Map();
+    for (const id of state.favorites) {
+      const fid = getPromptFolderId(id);
+      folderCounts.set(fid, (folderCounts.get(fid) || 0) + 1);
+    }
+
+    const pills = [
+      `<button type="button" class="col-pill ${state.activeCollection === "all" ? "active" : ""}" data-col-filter="all">Все избранные (${totalFavs})</button>`,
+      ...state.collections.folders.map((f) => {
+        const cnt = folderCounts.get(f.id) || 0;
+        const del = f.builtin
+          ? ""
+          : `<span class="col-del-btn" data-col-del="${escapeHtml(f.id)}" title="Удалить папку">&times;</span>`;
+        return `<button type="button" class="col-pill ${state.activeCollection === f.id ? "active" : ""}" data-col-filter="${escapeHtml(f.id)}">${escapeHtml(f.name)} (${cnt})${del}</button>`;
+      }),
+      `<button type="button" class="col-add-btn" id="addCollectionBtn">+ Новая папка</button>`,
+    ];
+
+    bar.innerHTML = `<span class="col-bar-label">Папки:</span>${pills.join("")}`;
+  }
+
   function renderCardHTML(p) {
     const isFav = state.favorites.has(p.id);
     const ex = p.example;
@@ -592,7 +737,7 @@
       mediaHtml = `
         <div class="p-card-media" data-open-prompt="${p.id}">
           <img src="${escapeHtml(ex.image)}" alt="${escapeHtml(p.title)}" loading="lazy" />
-          <span class="media-badge">Пример генерации</span>
+          <span class="media-badge">${escapeHtml(cleanModelSearchId(ex.model || "Пример генерации"))}</span>
         </div>
       `;
     } else if (ex && ex.type === "text") {
@@ -612,8 +757,52 @@
       .map((m, idx) => renderModelChip(m, p.isPhoto, idx === 0))
       .join("");
 
+    const hasPlaceholders = Array.isArray(p.placeholders) && p.placeholders.length > 0;
+    const isInlineOpen = state.openInlineCards.has(p.id);
+    const filledCount = getCardFilledCount(p);
+    const vars = state.cardVars.get(p.id) || {};
+
+    let inlineBarHtml = "";
+    let inlineDrawerHtml = "";
+    if (hasPlaceholders) {
+      inlineBarHtml = `
+        <div class="card-inline-bar">
+          <button type="button" class="card-inline-toggle ${isInlineOpen ? "open" : ""}" data-toggle-inline="${p.id}">
+            ✏️ ${isInlineOpen ? "Скрыть поля" : `Подставить своё (${p.placeholders.length})`}
+          </button>
+          ${filledCount > 0 ? `<span class="inline-filled-badge" data-inline-badge="${p.id}">Заполнено ${filledCount}/${p.placeholders.length}</span>` : `<span class="inline-filled-badge" data-inline-badge="${p.id}" hidden></span>`}
+        </div>
+      `;
+      if (isInlineOpen) {
+        const inputsHtml = p.placeholders
+          .map(
+            (ph) => `
+            <div class="inline-var-row">
+              <label>[${escapeHtml(ph)}]</label>
+              <input type="text" data-card-var-id="${p.id}" data-card-var-key="${escapeHtml(ph)}" value="${escapeHtml(vars[ph] || "")}" placeholder="Введите значение..." />
+            </div>
+          `
+          )
+          .join("");
+        inlineDrawerHtml = `
+          <div class="card-inline-filler" data-inline-drawer="${p.id}">
+            ${inputsHtml}
+            <div class="inline-filler-foot">
+              <button type="button" class="btn-link" data-reset-card-vars="${p.id}">Сбросить</button>
+              <button type="button" class="btn btn-sm btn-primary" data-copy-prompt="${p.id}">Скопировать с заменой</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    const folderTag =
+      isFav && state.quick === "favorites"
+        ? `<span class="card-col-tag">${escapeHtml(getFolderById(getPromptFolderId(p.id)).name)}</span>`
+        : "";
+
     return `
-      <article class="p-card ${ex ? "has-example" : ""} ${mediaHtml ? "has-media" : "text-only"}">
+      <article class="p-card ${ex ? "has-example" : ""} ${mediaHtml ? "has-media" : "text-only"}" data-card-id="${p.id}">
         ${mediaHtml}
         <div class="p-card-body">
           <div class="p-card-top">
@@ -621,6 +810,7 @@
               <span class="prompt-num">#${p.id}</span>
               ${p.subtopic ? `<span class="tag-sub" title="${escapeHtml(p.subtopic)}">${escapeHtml(p.subtopic)}</span>` : ""}
               ${p.needsUpload ? `<span class="tag-upload">📎 Своё фото</span>` : ""}
+              ${folderTag}
             </div>
             <button class="fav-star ${isFav ? "active" : ""}" data-toggle-fav="${p.id}" title="В избранное" aria-label="В избранное">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -629,15 +819,17 @@
           <h3 class="p-card-title" data-open-prompt="${p.id}">${escapeHtml(p.title)}</h3>
           <p class="p-card-purpose">${escapeHtml(p.purpose)}</p>
           <div class="p-card-preview" data-open-prompt="${p.id}">
-            <div class="p-card-preview-text">${escapeHtml(p.prompt)}</div>
+            <div class="p-card-preview-text" data-card-preview="${p.id}">${renderCardPreviewHTML(p)}</div>
           </div>
+          ${inlineBarHtml}
+          ${inlineDrawerHtml}
           <div class="p-card-models">${modelsHtml}</div>
         </div>
         <div class="p-card-actions">
           <button class="btn btn-outline" data-open-prompt="${p.id}">
-            ${ex ? "Пример и настройка" : "Заполнить [скобки]"}
+            ${ex ? "Пример и настройка" : "Открыть промпт"}
           </button>
-          <button class="btn btn-primary" data-copy-prompt="${p.id}">Копировать</button>
+          <button class="btn btn-primary" data-copy-prompt="${p.id}">${filledCount > 0 ? "Копировать ✓" : "Копировать"}</button>
         </div>
       </article>
     `;
@@ -666,6 +858,7 @@
     }
 
     $("#resultsCount").textContent = `Найдено: ${total}`;
+    renderCollectionsBar();
     renderDirectBanner();
 
     const grid = $("#promptGrid");
@@ -697,7 +890,9 @@
     if (!p) return;
 
     state.activePromptId = p.id;
-    state.activeVars = {};
+    // Inherit any inline card variables already entered by the user
+    const savedCardVars = state.cardVars.get(p.id) || {};
+    state.activeVars = { ...savedCardVars };
     state.activeMods = { aspect: "", style: "" };
 
     const cat = CATS_BY_ID.get(p.categoryId);
@@ -783,7 +978,7 @@
           (ph, idx) => `
           <div class="var-field">
             <label for="var-in-${idx}">${escapeHtml(ph)}</label>
-            <input type="text" id="var-in-${idx}" data-var-key="${escapeHtml(ph)}" placeholder="Введите своё значение..." />
+            <input type="text" id="var-in-${idx}" data-var-key="${escapeHtml(ph)}" value="${escapeHtml(state.activeVars[ph] || "")}" placeholder="Введите своё значение..." />
           </div>
         `
         )
@@ -792,6 +987,7 @@
       $$("input[data-var-key]", fillerInputs).forEach((inp) => {
         inp.addEventListener("input", () => {
           state.activeVars[inp.dataset.varKey] = inp.value;
+          state.cardVars.set(p.id, { ...state.activeVars });
           renderLivePromptText();
         });
       });
@@ -829,7 +1025,20 @@
 
   function syncModalFavBtn() {
     if (!state.activePromptId) return;
-    $("#modalFavBtn").classList.toggle("active", state.favorites.has(state.activePromptId));
+    const isFav = state.favorites.has(state.activePromptId);
+    $("#modalFavBtn").classList.toggle("active", isFav);
+    const sel = $("#modalCollectionSelect");
+    if (sel) {
+      const currentFid = getPromptFolderId(state.activePromptId);
+      sel.innerHTML =
+        `<option value="">${isFav ? "Папка:" : "+ В папку..."}</option>` +
+        state.collections.folders
+          .map(
+            (f) =>
+              `<option value="${escapeHtml(f.id)}" ${isFav && currentFid === f.id ? "selected" : ""}>${escapeHtml(f.name)}</option>`
+          )
+          .join("");
+    }
   }
 
   function buildFinalPromptText(p, useVars = true) {
@@ -881,87 +1090,412 @@
     }
   }
 
-  // ==================== SHOWCASE GALLERY VIEW ====================
+  // ==================== SHOWCASE GALLERY VIEW (PINTEREST MASONRY v3.0) ====================
   function renderShowcase() {
     const grid = $("#showcaseGrid");
+    const emptyEl = $("#showcaseEmpty");
     const allEx = DB.prompts.filter((p) => p.example);
+    const q = state.showcaseSearch.trim().toLowerCase();
     let list = allEx;
 
-    if (state.showcaseFilter === "before-after") {
-      list = allEx.filter((p) => p.categoryId === 15);
-    } else if (state.showcaseFilter === "image") {
-      list = allEx.filter((p) => p.example.type === "image" || (p.example.type === "visual-recipe" && p.categoryId !== 15));
+    if (state.showcaseFilter === "visual") {
+      list = allEx.filter((p) => p.example.type === "before-after" || p.example.type === "image");
+    } else if (state.showcaseFilter === "before-after") {
+      list = allEx.filter((p) => p.example.type === "before-after");
+    } else if (state.showcaseFilter === "portraits") {
+      list = allEx.filter((p) => (p.example.type === "image" || p.example.type === "before-after") && p.categoryId === 13);
+    } else if (state.showcaseFilter === "products") {
+      list = allEx.filter((p) => (p.example.type === "image" || p.example.type === "before-after") && p.categoryId === 11);
+    } else if (state.showcaseFilter === "lifestyle") {
+      list = allEx.filter((p) => (p.example.type === "image" || p.example.type === "before-after") && p.categoryId === 12);
+    } else if (state.showcaseFilter === "design") {
+      list = allEx.filter((p) => (p.example.type === "image" || p.example.type === "before-after") && p.categoryId === 14);
+    } else if (state.showcaseFilter === "video") {
+      list = allEx.filter((p) => (p.example.type === "image" || p.example.type === "before-after") && p.categoryId === 20);
     } else if (state.showcaseFilter === "text") {
       list = allEx.filter((p) => p.example.type === "text");
     }
 
+    if (q) {
+      list = list.filter((p) => {
+        const hay = `${p.id} ${p.title} ${p.purpose} ${p.subtopic} ${p.example.model || ""} ${p.example.caption || ""} ${p.example.filledSummary || ""}`.toLowerCase();
+        return q.split(/\s+/).every((t) => hay.includes(t));
+      });
+    }
+
     const weight = (p) => {
       const t = p.example.type;
-      if (t === "before-after") return 0;
-      if (t === "image") return 1;
+      if (t === "before-after" || t === "image") return 0;
       if (t === "visual-recipe" && p.example.previewImage) return 2;
       if (t === "text") return 3;
       return 4;
     };
-    list.sort((a, b) => weight(a) - weight(b) || a.id - b.id);
+    list.sort((a, b) => {
+      const dw = weight(a) - weight(b);
+      if (dw !== 0) return dw;
+      const rA = TOP_RANK.has(a.id) ? TOP_RANK.get(a.id) : 999;
+      const rB = TOP_RANK.has(b.id) ? TOP_RANK.get(b.id) : 999;
+      if (rA !== rB) return rA - rB;
+      return a.id - b.id;
+    });
 
-    grid.innerHTML = list
-      .map((p) => {
+    if (!list.length) {
+      grid.innerHTML = "";
+      if (emptyEl) emptyEl.hidden = false;
+      return;
+    }
+    if (emptyEl) emptyEl.hidden = true;
+
+    const isMasonry = state.showcaseLayout === "masonry" && state.showcaseFilter !== "text";
+    grid.classList.toggle("showcase-masonry", isMasonry);
+
+    if (isMasonry) {
+      const renderPinHTML = (p) => {
         const ex = p.example;
-        const cat = CATS_BY_ID.get(p.categoryId);
-        let media = "";
+        const isFav = state.favorites.has(p.id);
+        const modelShort = cleanModelSearchId(ex.model || "");
+        let mediaBlock = "";
+
         if (ex.type === "before-after") {
-          media = `<div class="sc-media">${createBeforeAfterHTML(ex, `sc-${p.id}`)}</div>`;
+          mediaBlock = `
+            <div class="pin-media">
+              ${createBeforeAfterHTML(ex, `sc-${p.id}`)}
+            </div>
+          `;
         } else if (ex.type === "image") {
-          media = `
-            <div class="sc-media">
-              <div class="sc-img-wrap" data-zoom-src="${escapeHtml(ex.image)}" data-zoom-cap="${escapeHtml(p.title + " — " + ex.caption)}">
+          mediaBlock = `
+            <div class="pin-media">
+              <div class="pin-overlay-top">
+                <div class="pin-badges">
+                  <span class="pin-pill">#${p.id}</span>
+                  ${modelShort ? `<span class="pin-pill pin-pill-model">${escapeHtml(modelShort)}</span>` : ""}
+                </div>
+                <div class="pin-quick-btns">
+                  <button type="button" class="pin-icon-btn ${isFav ? "active" : ""}" data-toggle-fav="${p.id}" title="В избранное" aria-label="В избранное">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="pin-img-wrap" data-zoom-src="${escapeHtml(ex.image)}" data-zoom-cap="${escapeHtml(p.title + " — " + (ex.caption || ""))}">
                 <img src="${escapeHtml(ex.image)}" alt="${escapeHtml(p.title)}" loading="lazy" />
-                <span class="media-badge">${escapeHtml(cleanModelSearchId(ex.model))}</span>
               </div>
             </div>
           `;
-        } else if (ex.type === "visual-recipe" && ex.previewImage) {
-          media = `
-            <div class="sc-media">
-              <div class="sc-img-wrap" data-zoom-src="${escapeHtml(ex.previewImage)}" data-zoom-cap="${escapeHtml(p.title + " — " + ex.caption)}">
-                <img src="${escapeHtml(ex.previewImage)}" alt="${escapeHtml(p.title)}" loading="lazy" />
-                <span class="media-badge ba-badge">${escapeHtml(ex.previewBadge || "Исходник для ретуши")}</span>
+        } else {
+          mediaBlock = `
+            <div class="pin-text-box" data-open-prompt="${p.id}">
+              <div class="p-card-text-ex-head">
+                <span class="text-ex-pill">#${p.id} · Текст</span>
+                <span class="text-ex-model">${escapeHtml(modelShort)}</span>
               </div>
+              <pre class="pin-text-preview">${escapeHtml(ex.output || ex.caption || "")}</pre>
             </div>
           `;
         }
 
-        const textOut =
-          ex.type === "text" ? `<pre class="sc-text-output">${escapeHtml(ex.output)}</pre>` : "";
-
         return `
-          <article class="sc-card">
-            ${media}
-            <div class="sc-body">
-              <div class="p-card-tags">
-                <span class="prompt-num">#${p.id}</span>
-                <span class="tag-sub">${escapeHtml(cat ? cat.name : "")}</span>
-                ${renderModelChip(ex.model, p.isPhoto, true)}
-              </div>
-              <h3 class="sc-title">${escapeHtml(p.title)}</h3>
-              ${ex.caption ? `<p class="sc-caption">${escapeHtml(ex.caption)}</p>` : ""}
-              <div class="sc-filled"><strong>Входные данные:</strong> ${escapeHtml(ex.filledSummary)}</div>
-              ${textOut}
-              <div class="sc-foot">
-                <button class="btn btn-primary btn-sm" data-open-prompt="${p.id}" style="flex:1">Открыть промпт и подставить своё</button>
+          <article class="pin-card">
+            ${mediaBlock}
+            <div class="pin-body">
+              <h3 class="pin-title" data-open-prompt="${p.id}">${escapeHtml(p.title)}</h3>
+              ${ex.caption ? `<p class="pin-caption">${escapeHtml(ex.caption)}</p>` : ""}
+              <div class="pin-foot">
+                <button class="btn btn-primary btn-sm" data-open-prompt="${p.id}" style="flex:1">Открыть / Настроить</button>
                 <button class="btn btn-outline btn-sm" data-copy-prompt="${p.id}">Копировать</button>
               </div>
             </div>
           </article>
         `;
-      })
-      .join("");
+      };
+
+      const w = window.innerWidth;
+      const colCount = w >= 1240 ? 4 : w >= 900 ? 3 : w >= 580 ? 2 : 1;
+      state.lastMasonryCols = colCount;
+      const buckets = Array.from({ length: colCount }, () => []);
+      list.forEach((p, idx) => buckets[idx % colCount].push(renderPinHTML(p)));
+      grid.innerHTML = buckets
+        .map((cards) => `<div class="masonry-col">${cards.join("")}</div>`)
+        .join("");
+    } else {
+      grid.innerHTML = list
+        .map((p) => {
+          const ex = p.example;
+          const cat = CATS_BY_ID.get(p.categoryId);
+          let media = "";
+          if (ex.type === "before-after") {
+            media = `<div class="sc-media">${createBeforeAfterHTML(ex, `sc-${p.id}`)}</div>`;
+          } else if (ex.type === "image") {
+            media = `
+              <div class="sc-media">
+                <div class="sc-img-wrap" data-zoom-src="${escapeHtml(ex.image)}" data-zoom-cap="${escapeHtml(p.title + " — " + ex.caption)}">
+                  <img src="${escapeHtml(ex.image)}" alt="${escapeHtml(p.title)}" loading="lazy" />
+                  <span class="media-badge">${escapeHtml(cleanModelSearchId(ex.model))}</span>
+                </div>
+              </div>
+            `;
+          } else if (ex.type === "visual-recipe" && ex.previewImage) {
+            media = `
+              <div class="sc-media">
+                <div class="sc-img-wrap" data-zoom-src="${escapeHtml(ex.previewImage)}" data-zoom-cap="${escapeHtml(p.title + " — " + ex.caption)}">
+                  <img src="${escapeHtml(ex.previewImage)}" alt="${escapeHtml(p.title)}" loading="lazy" />
+                  <span class="media-badge ba-badge">${escapeHtml(ex.previewBadge || "Исходник для ретуши")}</span>
+                </div>
+              </div>
+            `;
+          }
+
+          const textOut =
+            ex.type === "text" ? `<pre class="sc-text-output">${escapeHtml(ex.output)}</pre>` : "";
+
+          return `
+            <article class="sc-card">
+              ${media}
+              <div class="sc-body">
+                <div class="p-card-tags">
+                  <span class="prompt-num">#${p.id}</span>
+                  <span class="tag-sub">${escapeHtml(cat ? cat.name : "")}</span>
+                  ${renderModelChip(ex.model, p.isPhoto, true)}
+                </div>
+                <h3 class="sc-title">${escapeHtml(p.title)}</h3>
+                ${ex.caption ? `<p class="sc-caption">${escapeHtml(ex.caption)}</p>` : ""}
+                <div class="sc-filled"><strong>Входные данные:</strong> ${escapeHtml(ex.filledSummary)}</div>
+                ${textOut}
+                <div class="sc-foot">
+                  <button class="btn btn-primary btn-sm" data-open-prompt="${p.id}" style="flex:1">Открыть промпт и подставить своё</button>
+                  <button class="btn btn-outline btn-sm" data-copy-prompt="${p.id}">Копировать</button>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
 
     initBeforeAfterSliders(grid);
   }
 
-  // ==================== PROMPT BUILDER VIEW ====================
+  // ==================== PROMPT BUILDER 2.0 VIEW ====================
+  const BUILDER_PRESETS = {
+    photo: [
+      {
+        label: "📸 Фотосессия со своим лицом",
+        values: {
+          action: "Редакционная портретная фотосъёмка (сохрани точно лицо с прикреплённого фото)",
+          subject: "Человек в стильном кэжуал-образе: бежевое шерстяное пальто и тёплый кашемировый свитер, естественная уверенная поза",
+          scene: "Уютная европейская улочка с размытыми тёплыми огнями витрин на заднем плане",
+          light: "Мягкий золотой свет закатного солнца, лёгкий контровой ореол на волосах",
+          format: "Портретный план по грудь, объектив 85mm f/1.8, вертикальный формат 3:4",
+          limits: "Точно сохранить черты лица и мимику, натуральная текстура кожи без пластика, без текста и рамок",
+        },
+      },
+      {
+        label: "🛍️ Карточка WB / Ozon",
+        values: {
+          action: "Коммерческая предметная фотосъёмка для главной карточки Wildberries / Ozon",
+          subject: "Матовый стеклянный флакон сыворотки с пипеткой и минималистичной этикеткой",
+          scene: "Стоит на светлом бежевом травертиновом подиуме, рядом капли воды и зелёный лист, чистый светлый фон с местом сверху под инфографику",
+          light: "Мягкий рассеянный студийный свет из софтбокса слева, аккуратные мягкие тени, чистые блики на стекле",
+          format: "Фронтальный ракурс чуть выше уровня предмета, вертикальный формат 3:4",
+          limits: "Без посторонних надписей, водяных знаков и искажения формы флакона",
+        },
+      },
+      {
+        label: "🎬 Кино-портрет (Nano Banana 3)",
+        values: {
+          action: "Кинематографичный кадр из полнометражного фильма, снятый на 35мм плёнку",
+          subject: "Герой в тёмном плаще стоит под моросящим вечерним дождём, капли на плечах, задумчивый взгляд в сторону",
+          scene: "Ночной мегаполис, влажный асфальт с отражениями тёплых фонарей и бирюзового неона в мягком боке",
+          light: "Контрастный кино-свет (teal and orange), мягкая подсветка профиля, атмосферная дымка",
+          format: "Средний план, объектив 50mm anamorphic, вертикальный формат 3:4",
+          limits: "Живая плёночная текстура кожи, естественное зерно, без CGI-пластика и логотипов",
+        },
+      },
+      {
+        label: "✨ Ретушь / замена фона (До/После)",
+        values: {
+          action: "Профессиональная ретушь и замена фона на прикреплённом фото (сохранить объект без изменений)",
+          subject: "Сохранить точно лицо, причёску, позу и одежду человека с исходного фото",
+          scene: "Заменить бытовой фон на современный светлый бизнес-офис с панорамными окнами в мягком естественном размытии",
+          light: "Аккуратно согласовать освещение на лице и плечах с новым фоном, убрать жёсткие тени и жирный блеск",
+          format: "Сохранить исходную композицию и пропорции кадра",
+          limits: "Не менять черты лица, без пластикового сглаживания кожи, естественные края волос",
+        },
+      },
+      {
+        label: "🎥 Кадр для видео (16:9)",
+        values: {
+          action: "Кинематографичный стартовый кадр для последующей анимации в видео",
+          subject: "Спортивное купе графитового цвета едет по извилистому прибрежному серпантину вдоль скал",
+          scene: "Океанские волны бьются о скалы внизу, золотые лучи рассветного солнца пробиваются сквозь лёгкий туман",
+          light: "Тёплый золотой час, объёмный свет и длинные кинематографичные тени",
+          format: "Аэросъёмка с дрона в лёгком движении, широкоформатный кадр 16:9",
+          limits: "Без интерфейса, субтитров и размытия деталей автомобиля, фотореализм 2K",
+        },
+      },
+    ],
+    text: [
+      {
+        label: "🛍️ SEO-карточка WB / Ozon",
+        values: {
+          role: "опытный маркетолог и специалист по карточкам Wildberries и Ozon",
+          context: "Продаём женский льняной костюм оверсайз (5 400 ₽) для аудитории 25–40 лет. Плюсы: 100% белорусский лён, не просвечивает, 4 базовых цвета.",
+          task: "Напиши SEO-заголовок, продающее описание карточки и 5 сильных тезисов для слайдов инфографики.",
+          format: "Заголовок до 60 знаков, описание до 1200 знаков с короткими абзацами и буллитами + 5 тезисов по 3–5 слов.",
+          limits: "Без штампов «идеальное качество», «неповторимый стиль» и лишних восклицательных знаков.",
+        },
+      },
+      {
+        label: "📱 Вирусный пост / Reels",
+        values: {
+          role: "контент-стратег и сценарист коротких видео для Telegram и Reels",
+          context: "Блог о практическом применении нейросетей для повседневной жизни и бизнеса. Аудитория — новички, которые хотят экономить время.",
+          task: "Придумай 5 цепляющих хуков для первых 3 секунд и напиши готовый сценарий ролика на 35 секунд с пошаговым примером.",
+          format: "Таблица: Секунда | Что в кадре | Текст голосом + 3 варианта призыва в конце.",
+          limits: "Живой разговорный русский, без инфоцыганских клише и воды.",
+        },
+      },
+      {
+        label: "📊 Формула Excel / Таблица",
+        values: {
+          role: "эксперт по Excel, Google Таблицам и финансовой аналитике",
+          context: "Есть таблица продаж: колонка A — дата, B — артикул, C — маркетплейс (WB/Ozon), D — выручка, E — себестоимость.",
+          task: "Напиши готовую формулу для расчёта чистой маржи по выбранному маркетплейсу за текущий месяц с защитой от ошибок деления на ноль.",
+          format: "Точная формула (русская и английская версии) + краткое объяснение каждого аргумента в 3 пунктах.",
+          limits: "Только рабочие стандартные функции без макросов VBA.",
+        },
+      },
+      {
+        label: "💻 Скрипт / Код без ошибок",
+        values: {
+          role: "senior разработчик (Python / JavaScript) с фокусом на чистый и надёжный код",
+          context: "Нужно автоматизировать обработку папки с изображениями: конвертация всех PNG/JPG в WebP с шириной до 900px и сохранением качества.",
+          task: "Напиши готовый автономный скрипт с понятным логом прогресса, обработкой ошибок и итоговой статистикой экономии места.",
+          format: "Один готовый файл кода + команда запуска и список зависимостей.",
+          limits: "Без устаревших библиотек, код должен работать на Windows и macOS из коробки.",
+        },
+      },
+    ],
+  };
+
+  const BUILDER_CHIPS = {
+    photo: [
+      {
+        id: "style",
+        label: "Стиль",
+        options: [
+          { label: "Фотореализм", val: "натуральный коммерческий фотореализм" },
+          { label: "Кино-плёнка", val: "кинематографичная съёмка на 35мм плёнку с мягким зерном" },
+          { label: "Editorial Vogue", val: "глянцевая editorial-съёмка журнального уровня" },
+          { label: "3D Pixar", val: "стилизованный 3D-рендер уровня современной анимации" },
+          { label: "Минимализм", val: "чистый премиальный минимализм с воздушной композицией" },
+        ],
+      },
+      {
+        id: "light",
+        label: "Свет",
+        options: [
+          { label: "Золотой час", val: "тёплый мягкий свет золотого часа" },
+          { label: "Студийный софтбокс", val: "мягкий студийный свет с деликатными тенями" },
+          { label: "Неон / Ночь", val: "атмосферный ночной неоновый свет с отражениями" },
+          { label: "Дневной из окна", val: "естественный рассеянный дневной свет из окна" },
+        ],
+      },
+      {
+        id: "lens",
+        label: "Оптика",
+        options: [
+          { label: "85mm Портрет", val: "объектив 85mm f/1.8, мягкое боке" },
+          { label: "35mm Кино", val: "объектив 35mm, глубокая атмосферная сцена" },
+          { label: "Макро 100mm", val: "макро-объектив 100mm, сверхчёткие мелкие текстуры" },
+          { label: "Дрон сверху", val: "кинематографичный ракурс сверху с дрона" },
+        ],
+      },
+      {
+        id: "aspect",
+        label: "Формат кадра",
+        options: [
+          { label: "3:4 WB / Портрет", val: "вертикальный формат 3:4" },
+          { label: "9:16 Stories", val: "вертикальный формат 9:16" },
+          { label: "16:9 Кино / Видео", val: "широкоформатный кадр 16:9" },
+          { label: "1:1 Квадрат", val: "квадратный формат 1:1" },
+        ],
+      },
+    ],
+    text: [
+      {
+        id: "tone",
+        label: "Тон текста",
+        options: [
+          { label: "Дружелюбный", val: "тон дружелюбный, живой и понятный без канцеляризмов" },
+          { label: "Экспертный", val: "тон уверенный, экспертный и строго по делу" },
+          { label: "Продающий", val: "фокус на конкретные выгоды клиента и чёткий призыв к действию" },
+        ],
+      },
+      {
+        id: "structure",
+        label: "Структура",
+        options: [
+          { label: "Списки и буллиты", val: "оформи ответ короткими абзацами и маркированными списками" },
+          { label: "Таблица", val: "сделай наглядную таблицу сравнения и краткий вывод" },
+          { label: "Пошаговый план", val: "распиши по шагам 1-2-3 с конкретными действиями" },
+        ],
+      },
+    ],
+  };
+
+  const BUILDER_RANDOM_IDEAS = {
+    photo: [
+      {
+        action: "Редакционный кинематографичный портрет",
+        subject: "Девушка в винтажном кремовом тренче с горячим кофе в руках, естественная лёгкая улыбка, растрёпанные ветром волосы",
+        scene: "Осенняя набережная после дождя, тёплые огни фонарей и мягкое размытие старинных фасадов",
+        light: "Мягкий свет золотого часа с тёплыми бликами на влажной мостовой",
+        format: "Средний план, объектив 85mm f/1.8, вертикальный формат 3:4",
+        limits: "Естественная кожа с живой текстурой, без пластикового ретуширования и текста",
+      },
+      {
+        action: "Коммерческая предметная съёмка премиум-товара",
+        subject: "Беспроводные накладные наушники цвета титан с мягкими кожаными амбушюрами",
+        scene: "Парят в воздухе над тёмным базальтовым камнем в окружении тонкой световой дымки",
+        light: "Контрастный студийный контровой свет, подчёркивающий шлифованный металл и фактуру",
+        format: "Динамичный ракурс 3/4, вертикальный формат 3:4, резкость по всему корпусу",
+        limits: "Без выдуманных логотипов, водяных знаков и визуального мусора",
+      },
+      {
+        action: "Атмосферная фуд-фотография для меню и соцсетей",
+        subject: "Свежеиспечённый круассан с хрустящей слоёной корочкой и чашка капучино с идеальным латте-артом",
+        scene: "Мраморный столик парижской кофейни у окна, лёгкий пар поднимается от чашки, тёплый уютный фон",
+        light: "Мягкий утренний свет из окна сбоку, аппетитные блики и естественные тени",
+        format: "Ракурс 45 градусов, макро-детализация текстуры выпечки, формат 3:4",
+        limits: "Реалистичная еда без перенасыщенных кислотных цветов и надписей",
+      },
+      {
+        action: "Атмосферная архитектурная и интерьерная съёмка",
+        subject: "Уютная скандинавская гостиная с панорамными окнами, камином и светлым льняным диваном",
+        scene: "За окном заснеженный хвойный лес в сумерках, внутри тёплые лампы и вязаный плед",
+        light: "Контраст тёплого домашнего освещения внутри и прохладного синего вечера снаружи",
+        format: "Широкоугольный объектив 24mm без завала вертикалей, формат 16:9",
+        limits: "Ровные архитектурные линии, натуральные текстуры дерева и текстиля, без людей",
+      },
+    ],
+    text: [
+      {
+        role: "персональный карьерный консультант и HR-директор",
+        context: "У меня 4 года опыта в продажах и управлении проектами, хочу перейти на позицию руководителя направления с ростом дохода на 40%.",
+        task: "Перепиши 5 ключевых достижений в резюме в формате «Действие → Цифра → Результат» и подготовь сильное сопроводительное письмо.",
+        format: "Нумерованный список достижений + короткое письмо до 700 знаков.",
+        limits: "Без общих слов «ответственный, стрессоустойчивый», только факты и измеримая польза.",
+      },
+      {
+        role: "опытный преподаватель и методист",
+        context: "Хочу за 14 дней освоить основы анализа данных и сводных таблиц с нуля, уделяя по 30 минут вечером.",
+        task: "Составь чёткий 14-дневный план практики: по одной конкретной микро-теме и практическому мини-заданию на каждый день.",
+        format: "Таблица: День | Тема (15 мин) | Практика (15 мин) | Итоговый навык.",
+        limits: "Без академической теории ради теории — только то, что реально применяется в работе.",
+      },
+    ],
+  };
+
   const BUILDER_SCHEMAS = {
     photo: {
       fields: [
@@ -972,15 +1506,17 @@
         { id: "format", label: "Ракурс и формат кадра", hint: "3:4 для WB/Ozon, 1:1, 9:16 Stories, 16:9", type: "input", demo: "Фронтальный ракурс чуть выше уровня предмета, вертикальный формат 3:4, малая глубина резкости" },
         { id: "limits", label: "Ограничения (чего не делать)", hint: "без текста, сохранить лицо, без пластиковой кожи", type: "input", demo: "Без надписей и водяных знаков, реалистичные отражения, без лишнего шума и искажений геометрии" },
       ],
-      assemble(v) {
+      assemble(v, chips = {}) {
         const parts = [];
         if (v.action) parts.push(`${v.action}:`);
         if (v.subject) parts.push(v.subject + ".");
         if (v.scene) parts.push(`Окружение и фон: ${v.scene}.`);
         if (v.light) parts.push(`Освещение: ${v.light}.`);
         if (v.format) parts.push(`Композиция и формат: ${v.format}.`);
+        const chipVals = Object.values(chips).filter(Boolean);
+        if (chipVals.length) parts.push(`Стиль и параметры: ${chipVals.join(", ")}.`);
         if (v.limits) parts.push(`Важно: ${v.limits}.`);
-        parts.push("Высокое качество, коммерческий фотореализм, чёткая детализация.");
+        parts.push("Высокое качество 2K, живые текстуры, чёткая детализация.");
         return parts.join("\n\n");
       },
     },
@@ -992,24 +1528,64 @@
         { id: "format", label: "4. Формат ответа", hint: "объём, списки, таблица, сколько вариантов", type: "input", demo: "Описание до 1200 знаков с короткими абзацами и буллитами + список из 5 заголовков для инфографики по 3–5 слов." },
         { id: "limits", label: "5. Ограничения (чего избегать)", hint: "без штампов, тон, запретные слова", type: "input", demo: "Тон дружелюбный и конкретный. Без штампов «идеальное качество», «неповторимый стиль» и лишних восклицательных знаков." },
       ],
-      assemble(v) {
+      assemble(v, chips = {}) {
         const parts = [];
         if (v.role) parts.push(`Ты — ${v.role}.`);
         if (v.context) parts.push(`Контекст: ${v.context}`);
         if (v.task) parts.push(`Задача: ${v.task}`);
         if (v.format) parts.push(`Формат ответа: ${v.format}`);
+        const chipVals = Object.values(chips).filter(Boolean);
+        if (chipVals.length) parts.push(`Дополнительные требования: ${chipVals.join("; ")}.`);
         if (v.limits) parts.push(`Ограничения: ${v.limits}`);
         return parts.join("\n\n");
       },
     },
   };
 
-  function renderBuilderForm(fillDemo = false) {
+  function renderBuilderPresets() {
+    const wrap = $("#builderPresets");
+    if (!wrap) return;
+    const presets = BUILDER_PRESETS[state.builderMode] || [];
+    wrap.innerHTML = presets
+      .map(
+        (pr, idx) =>
+          `<button type="button" class="preset-btn ${state.builderPresetIdx === idx ? "active" : ""}" data-builder-preset="${idx}">${escapeHtml(pr.label)}</button>`
+      )
+      .join("");
+  }
+
+  function renderBuilderChips() {
+    const panel = $("#builderChipsPanel");
+    if (!panel) return;
+    const groups = BUILDER_CHIPS[state.builderMode] || [];
+    panel.innerHTML = groups
+      .map(
+        (g) => `
+        <div class="builder-chip-group">
+          <span class="builder-chip-label">${escapeHtml(g.label)}</span>
+          <div class="builder-chip-row">
+            ${g.options
+              .map((opt) => {
+                const isAct = state.builderChips[g.id] === opt.val;
+                return `<button type="button" class="b-chip ${isAct ? "active" : ""}" data-bchip-group="${escapeHtml(g.id)}" data-bchip-val="${escapeHtml(opt.val)}">${escapeHtml(opt.label)}</button>`;
+              })
+              .join("")}
+          </div>
+        </div>
+      `
+      )
+      .join("");
+  }
+
+  function renderBuilderForm(fillDemo = false, customValues = null) {
     const schema = BUILDER_SCHEMAS[state.builderMode];
     const form = $("#builderForm");
+    renderBuilderPresets();
+    renderBuilderChips();
+
     form.innerHTML = schema.fields
       .map((f) => {
-        const val = fillDemo ? f.demo : "";
+        const val = customValues ? (customValues[f.id] || "") : fillDemo ? f.demo : "";
         const ctrl =
           f.type === "textarea"
             ? `<textarea id="bf-${f.id}" rows="${f.rows || 2}" placeholder="${escapeHtml(f.demo)}">${escapeHtml(val)}</textarea>`
@@ -1039,11 +1615,31 @@
       vals[f.id] = v;
       if (v) hasAny = true;
     }
-    const text = hasAny
-      ? schema.assemble(vals)
-      : "Заполните хотя бы пару полей слева — или нажмите «Заполнить примером», чтобы увидеть готовый промпт по формуле сборника.";
+    const hasChips = Object.values(state.builderChips).some(Boolean);
+    const text =
+      hasAny || hasChips
+        ? schema.assemble(vals, state.builderChips)
+        : "Выберите готовый пресет выше, заполните поля слева — или нажмите «🎲 Случайная идея», чтобы собрать сильный промпт.";
     $("#builderOutput").textContent = text;
-    $("#builderChars").textContent = `${hasAny ? text.length : 0} симв.`;
+    $("#builderChars").textContent = `${hasAny || hasChips ? text.length : 0} симв.`;
+  }
+
+  function applyRandomBuilderIdea() {
+    const pool = BUILDER_RANDOM_IDEAS[state.builderMode] || [];
+    if (!pool.length) return;
+    const idea = pool[Math.floor(Math.random() * pool.length)];
+    state.builderPresetIdx = -1;
+    // Also pick 1-2 fun matching chips in photo mode
+    const groups = BUILDER_CHIPS[state.builderMode] || [];
+    state.builderChips = {};
+    groups.forEach((g) => {
+      if (Math.random() > 0.35) {
+        const pick = g.options[Math.floor(Math.random() * g.options.length)];
+        state.builderChips[g.id] = pick.val;
+      }
+    });
+    renderBuilderForm(false, idea);
+    showToast("🎲 Сгенерирована новая идея промпта!");
   }
 
   // ==================== GUIDE VIEW ====================
@@ -1264,24 +1860,113 @@
       });
     });
 
+    // Showcase layout toggle (Masonry vs Grid)
+    $$("[data-sc-layout]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.showcaseLayout = btn.dataset.scLayout;
+        $$("[data-sc-layout]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderShowcase();
+      });
+    });
+
+    // Showcase search
+    let scSearchTimer = null;
+    const scSearchInput = $("#showcaseSearch");
+    if (scSearchInput) {
+      scSearchInput.addEventListener("input", () => {
+        clearTimeout(scSearchTimer);
+        scSearchTimer = setTimeout(() => {
+          state.showcaseSearch = scSearchInput.value;
+          renderShowcase();
+        }, 90);
+      });
+    }
+
+    const scResetBtn = $("#showcaseResetBtn");
+    if (scResetBtn) {
+      scResetBtn.addEventListener("click", () => {
+        state.showcaseFilter = "visual";
+        state.showcaseSearch = "";
+        if (scSearchInput) scSearchInput.value = "";
+        $$("#showcaseTabs .pill").forEach((t) => t.classList.toggle("active", t.dataset.sc === "visual"));
+        renderShowcase();
+      });
+    }
+
     // Builder controls
     $$("[data-bmode]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.builderMode = btn.dataset.bmode;
+        state.builderChips = {};
+        state.builderPresetIdx = -1;
         $$("[data-bmode]").forEach((b) => b.classList.toggle("active", b === btn));
         renderBuilderForm(false);
       });
     });
 
-    $("#builderFillDemoBtn").addEventListener("click", () => renderBuilderForm(true));
-    $("#builderClearBtn").addEventListener("click", () => renderBuilderForm(false));
+    $("#builderFillDemoBtn").addEventListener("click", () => {
+      state.builderPresetIdx = -1;
+      renderBuilderForm(true);
+    });
+    $("#builderClearBtn").addEventListener("click", () => {
+      state.builderPresetIdx = -1;
+      state.builderChips = {};
+      renderBuilderForm(false);
+    });
+    const randBtn = $("#builderRandomBtn");
+    if (randBtn) randBtn.addEventListener("click", applyRandomBuilderIdea);
+
     $("#builderCopyBtn").addEventListener("click", () => {
       const txt = $("#builderOutput").textContent;
-      if (txt.startsWith("Заполните хотя бы")) {
-        showToast("Сначала заполните поля или нажмите «Заполнить примером»");
+      if (txt.startsWith("Выберите готовый пресет")) {
+        showToast("Сначала выберите пресет, заполните поля или нажмите «Случайная идея»");
         return;
       }
       copyToClipboard(txt, "Собранный промпт скопирован!");
+    });
+
+    // Modal collection selector
+    const modalColSel = $("#modalCollectionSelect");
+    if (modalColSel) {
+      modalColSel.addEventListener("change", () => {
+        if (!state.activePromptId || !modalColSel.value) return;
+        const pid = state.activePromptId;
+        state.favorites.add(pid);
+        state.collections.map[String(pid)] = modalColSel.value;
+        saveFavorites();
+        saveCollections();
+        syncModalFavBtn();
+        $$(`[data-toggle-fav="${pid}"]`).forEach((btn) => btn.classList.add("active"));
+        const folder = getFolderById(modalColSel.value);
+        showToast(`Сохранено в папку «${folder.name}» (#${pid})`);
+        if (state.quick === "favorites") applyFiltersAndRender();
+      });
+    }
+
+    // Inline card variable live inputs (delegated)
+    document.addEventListener("input", (e) => {
+      const inp = e.target.closest("input[data-card-var-id]");
+      if (!inp) return;
+      const pid = Number(inp.dataset.cardVarId);
+      const key = inp.dataset.cardVarKey;
+      const p = PROMPTS_BY_ID.get(pid);
+      if (!p) return;
+      const vars = state.cardVars.get(pid) || {};
+      vars[key] = inp.value;
+      state.cardVars.set(pid, vars);
+      const previewEl = $(`[data-card-preview="${pid}"]`);
+      if (previewEl) previewEl.innerHTML = renderCardPreviewHTML(p);
+      const filled = getCardFilledCount(p);
+      const badge = $(`[data-inline-badge="${pid}"]`);
+      if (badge) {
+        badge.hidden = filled === 0;
+        badge.textContent = `Заполнено ${filled}/${p.placeholders.length}`;
+      }
+      const card = $(`[data-card-id="${pid}"]`);
+      if (card) {
+        const copyBtn = $(".p-card-actions [data-copy-prompt]", card);
+        if (copyBtn) copyBtn.textContent = filled > 0 ? "Копировать ✓" : "Копировать";
+      }
     });
 
     // Modal controls
@@ -1339,6 +2024,18 @@
       if (e.target === $("#lightbox")) closeLightbox();
     });
 
+    // Re-distribute Masonry columns smoothly on viewport breakpoint change
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      if (state.view !== "showcase" || state.showcaseLayout !== "masonry") return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        const w = window.innerWidth;
+        const nextCols = w >= 1240 ? 4 : w >= 900 ? 3 : w >= 580 ? 2 : 1;
+        if (nextCols !== state.lastMasonryCols) renderShowcase();
+      }, 150);
+    });
+
     // Keyboard shortcuts
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
@@ -1348,8 +2045,99 @@
       }
     });
 
-    // Delegated clicks for prompt cards, showcase cards, copy snippets, models, lightbox zoom
+    // Delegated clicks for prompt cards, showcase cards, inline fillers, collections, builder presets/chips, copy snippets, models, lightbox zoom
     document.addEventListener("click", (e) => {
+      const colDel = e.target.closest("[data-col-del]");
+      if (colDel) {
+        e.stopPropagation();
+        const fid = colDel.dataset.colDel;
+        state.collections.folders = state.collections.folders.filter((f) => f.id !== fid);
+        for (const [k, v] of Object.entries(state.collections.map)) {
+          if (v === fid) state.collections.map[k] = "general";
+        }
+        if (state.activeCollection === fid) state.activeCollection = "all";
+        saveCollections();
+        applyFiltersAndRender();
+        showToast("Папка удалена, промпты перенесены в «Общее»");
+        return;
+      }
+
+      const colFilter = e.target.closest("[data-col-filter]");
+      if (colFilter) {
+        state.activeCollection = colFilter.dataset.colFilter;
+        state.visibleCount = PAGE_SIZE;
+        applyFiltersAndRender();
+        return;
+      }
+
+      if (e.target.closest("#addCollectionBtn")) {
+        const name = window.prompt("Название новой папки в избранном (например: «Портреты для себя»):");
+        if (name && name.trim()) {
+          const clean = name.trim().slice(0, 32);
+          const id = "f_" + Date.now().toString(36);
+          state.collections.folders.push({ id, name: "📁 " + clean, builtin: false });
+          saveCollections();
+          renderCollectionsBar();
+          showToast(`Создана папка «${clean}»`);
+        }
+        return;
+      }
+
+      const bPreset = e.target.closest("[data-builder-preset]");
+      if (bPreset) {
+        const idx = Number(bPreset.dataset.builderPreset);
+        const preset = (BUILDER_PRESETS[state.builderMode] || [])[idx];
+        if (preset) {
+          state.builderPresetIdx = idx;
+          renderBuilderForm(false, preset.values);
+          showToast(`Пресет «${preset.label}» загружен`);
+        }
+        return;
+      }
+
+      const bChip = e.target.closest("[data-bchip-group]");
+      if (bChip) {
+        const gId = bChip.dataset.bchipGroup;
+        const val = bChip.dataset.bchipVal;
+        if (state.builderChips[gId] === val) {
+          delete state.builderChips[gId];
+        } else {
+          state.builderChips[gId] = val;
+        }
+        renderBuilderChips();
+        updateBuilderOutput();
+        return;
+      }
+
+      const inlineToggle = e.target.closest("[data-toggle-inline]");
+      if (inlineToggle) {
+        e.stopPropagation();
+        const pid = Number(inlineToggle.dataset.toggleInline);
+        if (state.openInlineCards.has(pid)) state.openInlineCards.delete(pid);
+        else state.openInlineCards.add(pid);
+        const card = $(`[data-card-id="${pid}"]`);
+        const p = PROMPTS_BY_ID.get(pid);
+        if (card && p) {
+          card.outerHTML = renderCardHTML(p);
+          if (state.openInlineCards.has(pid)) {
+            const firstInp = $(`[data-inline-drawer="${pid}"] input`);
+            if (firstInp) firstInp.focus();
+          }
+        }
+        return;
+      }
+
+      const resetCardVars = e.target.closest("[data-reset-card-vars]");
+      if (resetCardVars) {
+        e.stopPropagation();
+        const pid = Number(resetCardVars.dataset.resetCardVars);
+        state.cardVars.delete(pid);
+        const card = $(`[data-card-id="${pid}"]`);
+        const p = PROMPTS_BY_ID.get(pid);
+        if (card && p) card.outerHTML = renderCardHTML(p);
+        return;
+      }
+
       const modelBtn = e.target.closest("[data-copy-model]");
       if (modelBtn) {
         e.stopPropagation();
@@ -1381,12 +2169,17 @@
       const copyBtn = e.target.closest("[data-copy-prompt]");
       if (copyBtn) {
         const p = PROMPTS_BY_ID.get(Number(copyBtn.dataset.copyPrompt));
-        if (p) copyToClipboard(p.prompt, `Промпт #${p.id} скопирован!`);
+        if (p) {
+          const filled = getCardFilledCount(p);
+          const txt = buildCardFilledText(p);
+          copyToClipboard(txt, filled > 0 ? `Промпт #${p.id} с вашими данными скопирован!` : `Промпт #${p.id} скопирован!`);
+        }
         return;
       }
 
       const favBtn = e.target.closest("[data-toggle-fav]");
       if (favBtn) {
+        e.stopPropagation();
         toggleFavorite(Number(favBtn.dataset.toggleFav));
         return;
       }
@@ -1427,27 +2220,37 @@
   }
 
   // ==================== BOOT ====================
+  function updateShowcaseTabCounts() {
+    const stats = computeLiveStats();
+    $("#navExamplesCount").textContent = stats.total;
+    const heroCnt = $("#heroShowcaseCount");
+    if (heroCnt) heroCnt.textContent = `${stats.visual} фото`;
+    const exPill = $('#quickPills [data-quick="examples"]');
+    if (exPill) exPill.textContent = `С примерами генераций (${stats.total})`;
+
+    const tabMap = [
+      ["visual", `Все визуальные (${stats.visual})`, stats.visual],
+      ["before-after", `До / После (${stats.beforeAfter})`, stats.beforeAfter],
+      ["portraits", `Портреты и кино (${stats.portraits})`, stats.portraits],
+      ["products", `Товары WB / Ozon (${stats.products})`, stats.products],
+      ["lifestyle", `Соцсети, еда, интерьер (${stats.lifestyle})`, stats.lifestyle],
+      ["design", `Дизайн и лого (${stats.design})`, stats.design],
+      ["video", `Видео-кадры (${stats.video})`, stats.video],
+      ["text", `Тексты, бизнес, код (${stats.text})`, stats.text],
+      ["all", `Все примеры (${stats.total})`, stats.total],
+    ];
+    for (const [key, label, cnt] of tabMap) {
+      const btn = $(`#showcaseTabs [data-sc="${key}"]`);
+      if (!btn) continue;
+      btn.textContent = label;
+      btn.hidden = key !== "all" && key !== "visual" && cnt === 0;
+    }
+  }
+
   function init() {
     initTheme();
     updateFavBadges();
-    $("#navExamplesCount").textContent = DB.meta.totalExamples;
-    const exPill = $('#quickPills [data-quick="examples"]');
-    if (exPill) exPill.textContent = `С примерами генераций (${DB.meta.totalExamples})`;
-    const scAll = $('#showcaseTabs [data-sc="all"]');
-    if (scAll) scAll.textContent = `Все примеры (${DB.meta.totalExamples})`;
-    const scBa = $('#showcaseTabs [data-sc="before-after"]');
-    if (scBa) {
-      scBa.hidden = DB.meta.beforeAfterExamples === 0;
-      scBa.textContent = `Ретушь До / После (${DB.meta.beforeAfterExamples})`;
-    }
-    const singleImgCount = DB.meta.visualExamples - DB.meta.beforeAfterExamples;
-    const scImg = $('#showcaseTabs [data-sc="image"]');
-    if (scImg) {
-      scImg.hidden = singleImgCount === 0;
-      scImg.textContent = `Фото, дизайн и видео (${singleImgCount})`;
-    }
-    const scTxt = $('#showcaseTabs [data-sc="text"]');
-    if (scTxt) scTxt.textContent = `Текст, бизнес, код, Excel (${DB.meta.textExamples})`;
+    updateShowcaseTabCounts();
     renderSidebar();
     renderHeroSpotlight();
     renderBuilderForm(true);
