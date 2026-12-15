@@ -316,7 +316,7 @@
   }
 
   function renderModelChip(label, isPhoto = false, isTop = false) {
-    const isAutoVideo = label.includes("автовыбор");
+    const isAutoVideo = /автовыбор|Google Flow|Раздел Video|Кадр-превью/i.test(label);
     if (isAutoVideo) {
       return `<span class="model-chip">${escapeHtml(label)}</span>`;
     }
@@ -324,9 +324,16 @@
     return `<button type="button" class="model-chip-copy ${isPhoto ? "photo-model" : ""} ${isTop ? "top-pick" : ""}" data-copy-model="${escapeHtml(searchKey)}" title="Нажмите, чтобы скопировать название модели для поиска на arena.ai">${isTop ? "★ " : ""}${escapeHtml(label)}</button>`;
   }
 
+  function aspectClass(aspect) {
+    if (aspect === "9:16") return "aspect-9-16";
+    if (aspect === "16:9") return "aspect-16-9";
+    if (aspect === "4:3") return "aspect-4-3";
+    return "";
+  }
+
   // ==================== HERO SPOTLIGHT ====================
   const HERO_FEATURED_IDS = [706, 735, 629, 630, 704];
-  const TOP_SHOWCASE_ORDER = [706, 629, 630, 603, 634, 602, 735, 704, 502, 504, 505, 533, 519, 510, 1001, 682, 673, 695, 1011, 970, 973, 1031];
+  const TOP_SHOWCASE_ORDER = [706, 629, 630, 603, 634, 602, 735, 704, 502, 504, 505, 533, 519, 510, 1001, 682, 673, 583, 1061, 695, 586, 1011, 970, 593, 1031, 973, 608, 1070];
   const TOP_RANK = new Map(TOP_SHOWCASE_ORDER.map((id, idx) => [id, idx]));
 
   function renderHeroSpotlight() {
@@ -680,7 +687,43 @@
     }
 
     banner.hidden = false;
+    const isCartoonBanner = state.category === 21 || state.quick === "cartoon";
     banner.className = `direct-banner ${cfg.isRetouch ? "is-retouch" : cfg.isPhoto ? "is-photo" : ""}`;
+    if (isCartoonBanner) {
+      banner.innerHTML = `
+        <div class="direct-banner-top">
+          <span class="direct-banner-label">🧸 Что и где генерировать для ИИ-мультика (3 разных инструмента — не перепутайте!)</span>
+        </div>
+        <div class="cartoon-route-grid">
+          <div class="cartoon-route-step">
+            <div class="cartoon-route-head">1. 🖼️ Картинки, герои и кадры</div>
+            <div class="cartoon-route-where"><strong>Model ⌄ → Image</strong> (или бонусная студия)</div>
+            <div class="direct-models-row">
+              ${renderModelChip("Nano Banana 2/3", true, true)}
+              ${renderModelChip("seedream-5.5", true, false)}
+              ${renderModelChip("gpt-image-2.6-flare", true, false)}
+            </div>
+          </div>
+          <div class="cartoon-route-step is-video-step">
+            <div class="cartoon-route-head">2. 🎬 Оживление в видео со звуком</div>
+            <div class="cartoon-route-where"><strong>НЕ в Nano Banana!</strong> Фото-модели видео не делают.</div>
+            <div class="direct-models-row">
+              <span class="model-chip">🎬 Вкладка Video (arena.ai)</span>
+              <span class="model-chip">🎬 Google Flow → Видео → Кадры</span>
+            </div>
+          </div>
+          <div class="cartoon-route-step">
+            <div class="cartoon-route-head">3. ✍️ Сценарий и раскадровка</div>
+            <div class="cartoon-route-where"><strong>Model ⌄ → Text</strong> (текстовый чат)</div>
+            <div class="direct-models-row">
+              ${renderModelChip("claude-sonnet-5-5-high", false, true)}
+              ${renderModelChip("gpt-6-luna-max", false, false)}
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
     banner.innerHTML = `
       <div class="direct-banner-top">
         <span class="direct-banner-label">🎯 ${escapeHtml(cfg.title)}</span>
@@ -778,15 +821,16 @@
         </div>
       `;
     } else if (ex && ex.type === "video") {
-      const aspCls = ex.aspect === "16:9" ? "aspect-16-9" : ex.aspect === "4:3" ? "aspect-4-3" : "";
+      const aspCls = aspectClass(ex.aspect);
       mediaHtml = `
         <div class="p-card-media p-card-video-wrap ${aspCls}" data-open-prompt="${p.id}">
           <video class="p-card-video" src="${escapeHtml(ex.video)}" ${ex.poster ? `poster="${escapeHtml(ex.poster)}"` : ""} muted loop playsinline autoplay preload="metadata"></video>
-          <span class="media-badge video-ex-badge">🎬 Видео · ${escapeHtml(displayModelBadge(ex.model || "Пример"))}</span>
+          <span class="media-badge video-ex-badge">🎬 Видео ${escapeHtml(ex.aspect || "")}</span>
+          <span class="video-play-pill">🔊 Со звуком</span>
         </div>
       `;
     } else if (ex && ex.type === "image") {
-      const aspCls = ex.aspect === "16:9" ? "aspect-16-9" : ex.aspect === "4:3" ? "aspect-4-3" : "";
+      const aspCls = aspectClass(ex.aspect);
       const portCls = p.categoryId === 13 ? "is-portrait" : "";
       mediaHtml = `
         <div class="p-card-media ${aspCls} ${portCls}" data-open-prompt="${p.id}">
@@ -864,6 +908,7 @@
               <span class="prompt-num">#${p.id}</span>
               ${p.subtopic ? `<span class="tag-sub" title="${escapeHtml(p.subtopic)}">${escapeHtml(p.subtopic)}</span>` : ""}
               ${p.needsUpload ? `<span class="tag-upload">📎 Своё фото</span>` : ""}
+              ${p.isVideoGen ? `<span class="tag-video-gen">🎬 Для видео</span>` : ""}
               ${folderTag}
             </div>
             <button class="fav-star ${isFav ? "active" : ""}" data-toggle-fav="${p.id}" title="В избранное" aria-label="В избранное">
@@ -901,6 +946,7 @@
       const quickTitles = {
         all: "Все промпты",
         retouch: "Ретушь и редактирование фото (Категория 15)",
+        cartoon: "ИИ-мультики и анимация (Категория 21)",
         photo: "Генерация и ретушь фото (Категории 11–15)",
         examples: "Промпты с примерами генераций и разбором",
         wb: "Wildberries, Ozon и фото товаров",
@@ -958,11 +1004,26 @@
     $("#modalPurpose").textContent = p.purpose ? `Для чего: ${p.purpose}` : "";
     $("#modalTip").textContent = p.tip;
 
-    // Models (arena.ai Direct clickable chips + group tip!)
-    const directTabBadge = cat ? `<span class="direct-tab-pill">Model ⌄ → ${escapeHtml(cat.directTab)}</span>` : "";
+    // Models: crystal-clear per-prompt route so beginners never mix Image vs Video vs Text!
+    let routeLabel = "Лучшие модели (arena.ai Direct):";
+    let routeTab = cat ? `Model ⌄ → ${cat.directTab}` : "";
+    if (p.isVideoGen) {
+      routeLabel = "🎬 Где генерировать видео (не в моделях для картинок!):";
+      routeTab = "Вкладка Video или Google Flow → Видео";
+    } else if (p.isPhoto) {
+      routeLabel = "🖼️ Где генерировать картинку (arena.ai Direct):";
+      routeTab = "Model ⌄ → Image";
+    } else if (p.categoryId === 16) {
+      routeLabel = "💻 Лучшие модели для кода (arena.ai Direct):";
+      routeTab = "Model ⌄ → Code";
+    } else {
+      routeLabel = "✍️ Лучшие модели для текста (arena.ai Direct):";
+      routeTab = "Model ⌄ → Text";
+    }
+    const directTabBadge = routeTab ? `<span class="direct-tab-pill ${p.isVideoGen ? "is-video-pill" : ""}">${escapeHtml(routeTab)}</span>` : "";
     $("#modalModelsRow").innerHTML =
-      `<span class="muted" style="font-size:12.5px;font-weight:700">Лучшие модели (arena.ai Direct):</span> ${directTabBadge} ` +
-      p.models.map((m, idx) => renderModelChip(m, p.isPhoto, idx === 0)).join("");
+      `<span class="muted" style="font-size:12.5px;font-weight:700">${escapeHtml(routeLabel)}</span> ${directTabBadge} ` +
+      p.models.map((m, idx) => renderModelChip(m, p.isPhoto, idx === 0 && !p.isVideoGen)).join("");
 
     // Banners
     $("#modalUploadBanner").hidden = !p.needsUpload;
@@ -985,12 +1046,13 @@
         `;
         initBeforeAfterSliders(exBox);
       } else if (ex.type === "video") {
+        const aspCls = aspectClass(ex.aspect);
         exBox.innerHTML = `
           <div class="modal-example-head">
-            <span>🎬 Готовый видео-пример ИИ-мультика</span>
+            <span>🎬 Готовый видео-пример ИИ-мультика (${escapeHtml(ex.aspect || "видео")} · со звуком)</span>
             ${renderModelChip(ex.model, false, true)}
           </div>
-          <video class="modal-example-video" src="${escapeHtml(ex.video)}" ${ex.poster ? `poster="${escapeHtml(ex.poster)}"` : ""} controls playsinline loop preload="metadata"></video>
+          <video class="modal-example-video ${aspCls}" src="${escapeHtml(ex.video)}" ${ex.poster ? `poster="${escapeHtml(ex.poster)}"` : ""} controls playsinline loop preload="metadata"></video>
           <p class="sc-caption">${escapeHtml(ex.caption)}</p>
           <div class="sc-filled"><strong>Что подставлено в промпт:</strong> ${escapeHtml(ex.filledSummary)}</div>
         `;
@@ -1084,6 +1146,10 @@
 
   function closePromptModal() {
     const closingId = state.activePromptId;
+    $$("#modalExample video").forEach((v) => {
+      try { v.pause(); } catch {}
+    });
+    $("#modalExample").innerHTML = "";
     $("#promptModal").hidden = true;
     document.body.style.overflow = "";
     state.activePromptId = null;
@@ -1238,11 +1304,12 @@
             </div>
           `;
         } else if (ex.type === "video") {
+          const aspCls = aspectClass(ex.aspect);
           mediaBlock = `
             <div class="pin-media pin-media-video">
               <div class="pin-overlay-top">
                 <div class="pin-badges">
-                  <span class="pin-pill">#${p.id} · 🎬 Видео</span>
+                  <span class="pin-pill">#${p.id} · 🎬 Видео ${escapeHtml(ex.aspect || "")}</span>
                   ${modelShort ? `<span class="pin-pill pin-pill-model">${escapeHtml(modelShort)}</span>` : ""}
                 </div>
                 <div class="pin-quick-btns">
@@ -1251,7 +1318,7 @@
                   </button>
                 </div>
               </div>
-              <video class="pin-video" src="${escapeHtml(ex.video)}" ${ex.poster ? `poster="${escapeHtml(ex.poster)}"` : ""} controls muted loop playsinline preload="metadata"></video>
+              <video class="pin-video ${aspCls}" src="${escapeHtml(ex.video)}" ${ex.poster ? `poster="${escapeHtml(ex.poster)}"` : ""} controls loop playsinline preload="metadata"></video>
             </div>
           `;
         } else if (ex.type === "image") {
@@ -1317,17 +1384,17 @@
           if (ex.type === "before-after") {
             media = `<div class="sc-media">${createBeforeAfterHTML(ex, `sc-${p.id}`)}</div>`;
           } else if (ex.type === "video") {
-            const aspCls = ex.aspect === "16:9" ? "aspect-16-9" : ex.aspect === "4:3" ? "aspect-4-3" : "";
+            const aspCls = aspectClass(ex.aspect);
             media = `
               <div class="sc-media">
                 <div class="sc-img-wrap sc-video-wrap ${aspCls}">
-                  <video class="sc-video" src="${escapeHtml(ex.video)}" ${ex.poster ? `poster="${escapeHtml(ex.poster)}"` : ""} controls muted loop playsinline preload="metadata"></video>
-                  <span class="media-badge video-ex-badge">🎬 Видео · ${escapeHtml(displayModelBadge(ex.model))}</span>
+                  <video class="sc-video" src="${escapeHtml(ex.video)}" ${ex.poster ? `poster="${escapeHtml(ex.poster)}"` : ""} controls loop playsinline preload="metadata"></video>
+                  <span class="media-badge video-ex-badge">🎬 Видео ${escapeHtml(ex.aspect || "")}</span>
                 </div>
               </div>
             `;
           } else if (ex.type === "image") {
-            const aspCls = ex.aspect === "16:9" ? "aspect-16-9" : ex.aspect === "4:3" ? "aspect-4-3" : "";
+            const aspCls = aspectClass(ex.aspect);
             const portCls = p.categoryId === 13 ? "is-portrait" : "";
             media = `
               <div class="sc-media">
@@ -1385,8 +1452,8 @@
     text: "💡 Совет: для живого русского текста без штампов лучше всего подходят claude-sonnet-5-5-high и gpt-6-luna-max.",
     study: "💡 Совет: для объяснений, конспектов и задач отлично подходят gpt-6-luna-max, gemini-3.8-flash-high и deepseek-v4.1-flash-max (а для самых сложных разборов — режимы Agent или Max).",
     work: "💡 Совет: для резюме, таблиц Excel, писем клиентам и бизнес-планов выбирайте gpt-6-luna-max или claude-sonnet-5-5-high, а для очень сложных многошаговых задач — режимы Agent или Max.",
-    video: "🎬 Совет: чтобы оживить фото или сделать ролик, перейдите в раздел генерации видео на платформе — модель подберётся автоматически.",
-    cartoon: "🧸 Совет: для 3D-героев, character sheet и кадров мультика (Model ⌄ → Image) берите seedream-5.5, gpt-image-2.6-flare или Nano Banana 2/3 (на бонусной платформе доступна новейшая Nano Banana 3 до 2K — идеально держит одного героя в разных сценах!); для сценария и раскадровки — claude-sonnet-5-5-high; для оживления готового кадра со звуком — раздел Video или бонусную платформу.",
+    video: "🎬 ВАЖНО (не для фото-моделей!): Nano Banana 2/3, seedream-5.5 и gpt-image видео НЕ делают. Чтобы создать ролик или оживить картинку, переключитесь во вкладку Video на основной платформе arena.ai (видео-модель подберётся автоматически) либо откройте бонусную студию Google Flow → Видео → Кадры (вкладка «VPN и Бонус» в кабинете).",
+    cartoon: "🧸 Что и где делать: 🖼️ Картинки, герои и кадры — в Model ⌄ → Image (Nano Banana 2/3, seedream-5.5, gpt-image-2.6-flare или Nano Banana 3 в бонусной студии). 🎬 Оживление кадра в видео (НЕ в Nano Banana!) — только во вкладке Video на arena.ai или в Google Flow → Видео → Кадры. ✍️ Сценарии и раскадровка — в Model ⌄ → Text (claude-sonnet-5-5-high).",
   };
 
   const BUILDER_PRESETS = {
@@ -2188,9 +2255,21 @@
     const schema = BUILDER_SCHEMAS[state.builderMode] || BUILDER_SCHEMAS.photo;
     const tipEl = $("#builderTipBanner");
     if (tipEl) {
-      const tip = BUILDER_TIPS[state.builderMode];
+      let tip = BUILDER_TIPS[state.builderMode] || "";
+      let isVidTip = state.builderMode === "video";
+      if (state.builderMode === "cartoon") {
+        if (state.builderPresetIdx === 4) {
+          tip = "🎬 ЭТОТ ПРОМПТ ДЛЯ ВИДЕО (НЕ вставляйте в Nano Banana 2/3 — фото-модели видео не делают!): сначала сгенерируйте картинку-кадр (шаблон 1–4), затем откройте вкладку Video на arena.ai или бонусную студию Google Flow → Видео → Кадры (вкладка «VPN и Бонус» в кабинете), прикрепите кадр и отправьте этот промпт.";
+          isVidTip = true;
+        } else if (state.builderPresetIdx === 5) {
+          tip = "✍️ ЭТОТ ПРОМПТ ДЛЯ ТЕКСТА (сценарий и раскадровка): откройте на arena.ai вкладку Model ⌄ → Text и выберите claude-sonnet-5-5-high или gpt-6-luna-max.";
+        } else if (state.builderPresetIdx >= 0 && state.builderPresetIdx <= 3) {
+          tip = "🖼️ ЭТОТ ПРОМПТ ДЛЯ КАРТИНКИ (герой / кадр): откройте Model ⌄ → Image и выберите Nano Banana 2/3, seedream-5.5 или gpt-image-2.6-flare (или Nano Banana 3 в бонусной студии). Чтобы потом оживить полученный кадр в видео, переключитесь на шаблон «🎬 Оживить мультик в видео» и используйте вкладку Video / Google Flow.";
+        }
+      }
       tipEl.hidden = !tip;
-      tipEl.textContent = tip || "";
+      tipEl.classList.toggle("is-video-tip", isVidTip);
+      tipEl.textContent = tip;
     }
     const form = $("#builderForm");
     renderBuilderPresets();
@@ -2306,6 +2385,11 @@
 
   // ==================== NAVIGATION & LIGHTBOX ====================
   function switchView(viewName) {
+    if (state.view === "showcase" && viewName !== "showcase") {
+      $$("#showcaseGrid video").forEach((v) => {
+        try { v.pause(); } catch {}
+      });
+    }
     state.view = viewName;
     $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${viewName}`));
     $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
@@ -2860,7 +2944,7 @@
     const stats = computeLiveStats();
     $("#navExamplesCount").textContent = stats.total;
     const heroCnt = $("#heroShowcaseCount");
-    if (heroCnt) heroCnt.textContent = `${stats.visual} фото`;
+    if (heroCnt) heroCnt.textContent = `${stats.visual} фото/видео`;
     const exPill = $('#quickPills [data-quick="examples"]');
     if (exPill) exPill.textContent = `С примерами генераций (${stats.total})`;
 
@@ -2872,7 +2956,7 @@
       ["lifestyle", `Соцсети, еда, интерьер (${stats.lifestyle})`, stats.lifestyle],
       ["design", `Дизайн и лого (${stats.design})`, stats.design],
       ["cartoon", `🧸 ИИ-мультики (${stats.cartoon})`, stats.cartoon],
-      ["video", `Видео-кадры (${stats.video})`, stats.video],
+      ["video", `🎬 Видео (${stats.video})`, stats.video],
       ["text", `Тексты, бизнес, код (${stats.text})`, stats.text],
       ["all", `Все примеры (${stats.total})`, stats.total],
     ];

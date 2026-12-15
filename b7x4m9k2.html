@@ -8,7 +8,7 @@
   <title>База 1100 промптов · Дмитрий Нейрошеф</title>
   <link rel="icon" type="image/png" href="favicon.png?v=3" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <!-- Sticky Top Navigation -->
@@ -243,7 +243,7 @@
           <button class="pill" data-sc="lifestyle">Соцсети, еда, интерьер</button>
           <button class="pill" data-sc="design">Дизайн и лого</button>
           <button class="pill pill-cartoon" data-sc="cartoon">🧸 ИИ-мультики</button>
-          <button class="pill" data-sc="video">Видео-кадры</button>
+          <button class="pill" data-sc="video">🎬 Видео</button>
           <button class="pill" data-sc="text">Тексты, бизнес, код</button>
           <button class="pill" data-sc="all">Все примеры</button>
         </div>
@@ -424,7 +424,12 @@
 
         <!-- Video Auto-Select Notice (only when isVideoGen = true) -->
         <div class="video-notice-banner" id="modalVideoBanner" hidden>
-          <strong>Подсказка по видео:</strong> в видео-разделе платформы конкретные видео-модели подбираются автоматически — просто переключитесь в режим генерации видео и отправьте этот промпт.
+          <div class="video-notice-title">🎬 Где генерировать видео (ВАЖНО: не в моделях для картинок!)</div>
+          <div class="video-notice-steps">
+            <span><strong>⚠️ Важно:</strong> <strong>Nano Banana 2/3</strong>, <strong>seedream-5.5</strong> и <strong>gpt-image</strong> создают <u>только картинки</u> — видео они не делают (в них сначала генерируют сам кадр, например <strong>#1001</strong> или <strong>#1031</strong>).</span>
+            <span><strong>1. Основная платформа (arena.ai):</strong> переключитесь внизу на вкладку <strong>Video</strong> — видео-модель подберётся автоматически. Чтобы оживить готовый кадр, прикрепите картинку через «+».</span>
+            <span><strong>2. Бонусная студия Google Flow</strong> (вкладка «VPN и Бонус» в личном кабинете): выберите <strong>Видео → Кадры</strong> (или «Текст в видео»), загрузите готовый кадр и отправьте промпт — получите ролик со звуком.</span>
+          </div>
         </div>
 
         <!-- Showcase Example Section (Before/After OR Image OR Text Output) -->
@@ -518,7 +523,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- Local Self-Contained Data & Logic (Zero External CDNs) -->
-  <script src="prompts-data.js?v=9"></script>
-  <script src="app.js?v=10"></script>
+  <script src="prompts-data.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
