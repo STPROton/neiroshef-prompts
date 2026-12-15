@@ -108,8 +108,9 @@
     const allEx = DB.prompts.filter((p) => p.example);
     const ba = allEx.filter((p) => p.example.type === "before-after");
     const img = allEx.filter((p) => p.example.type === "image");
+    const vid = allEx.filter((p) => p.example.type === "video");
     const txt = allEx.filter((p) => p.example.type === "text");
-    const visual = allEx.filter((p) => p.example.type === "before-after" || p.example.type === "image");
+    const visual = allEx.filter((p) => p.example.type === "before-after" || p.example.type === "image" || p.example.type === "video");
     return {
       total: allEx.length,
       visual: visual.length,
@@ -118,9 +119,11 @@
       products: visual.filter((p) => p.categoryId === 11).length,
       lifestyle: visual.filter((p) => p.categoryId === 12).length,
       design: visual.filter((p) => p.categoryId === 14).length,
-      video: visual.filter((p) => p.categoryId === 20).length,
+      cartoon: visual.filter((p) => p.categoryId === 21).length,
+      video: visual.filter((p) => p.categoryId === 20 || p.example.type === "video").length,
       text: txt.length,
       singleImages: img.length,
+      videos: vid.length,
     };
   }
 
@@ -323,7 +326,7 @@
 
   // ==================== HERO SPOTLIGHT ====================
   const HERO_FEATURED_IDS = [706, 735, 629, 630, 704];
-  const TOP_SHOWCASE_ORDER = [706, 629, 630, 603, 634, 602, 735, 704, 502, 504, 505, 533, 519, 510, 682, 673, 695, 970, 973];
+  const TOP_SHOWCASE_ORDER = [706, 629, 630, 603, 634, 602, 735, 704, 502, 504, 505, 533, 519, 510, 1001, 682, 673, 695, 1011, 970, 973, 1031];
   const TOP_RANK = new Map(TOP_SHOWCASE_ORDER.map((id, idx) => [id, idx]));
 
   function renderHeroSpotlight() {
@@ -422,7 +425,7 @@
 
   // ==================== SIDEBAR CATEGORIES ====================
   function renderSidebar() {
-    const photoIds = [15, 11, 13, 12, 14]; // Retouching FIRST!
+    const photoIds = [15, 11, 13, 12, 14, 21]; // Retouching & Photos first, AI Cartoons organically right below!
     const textIds = [6, 5, 4, 7, 8, 1, 2, 9, 10, 3];
     const techIds = [20, 16, 17, 18, 19];
 
@@ -431,10 +434,9 @@
         .map((id) => {
           const cat = CATS_BY_ID.get(id);
           if (!cat) return "";
-          const cls = id === 15 ? "cat-retouch" : cat.isPhoto ? "cat-photo-item" : "";
+          const cls = id === 15 ? "cat-retouch" : id === 21 ? "cat-cartoon-item" : cat.isPhoto ? "cat-photo-item" : "";
           const active = state.category === id ? "active" : "";
-          const exCount = DB.prompts.filter((p) => p.categoryId === id && p.example).length;
-          const badge = exCount ? `${cat.count}` : `${cat.count}`;
+          const badge = `${cat.count}`;
           return `
             <button class="cat-item ${cls} ${active}" data-cat="${id}">
               <span class="cat-label">${escapeHtml(cat.name)}</span>
@@ -524,7 +526,8 @@
       if (state.subtopic !== "all" && p.subtopic !== state.subtopic) return false;
 
       if (state.quick === "retouch" && p.categoryId !== 15) return false;
-      if (state.quick === "photo" && !p.isPhoto) return false;
+      if (state.quick === "cartoon" && p.categoryId !== 21) return false;
+      if (state.quick === "photo" && (!p.isPhoto || p.categoryId === 21)) return false;
       if (state.quick === "examples" && !p.example) return false;
       if (state.quick === "wb" && ![6, 11, 15].includes(p.categoryId)) return false;
       if (state.quick === "video" && p.categoryId !== 20) return false;
@@ -550,7 +553,7 @@
       list.sort((a, b) => {
         const exScore = (p) =>
           p.example
-            ? p.example.type === "before-after" || p.example.type === "image"
+            ? p.example.type === "before-after" || p.example.type === "image" || p.example.type === "video"
               ? 5
               : p.example.type === "visual-recipe" && p.example.previewImage
               ? 3
@@ -574,7 +577,7 @@
       list.sort((a, b) => {
         const s = (p) =>
           p.example
-            ? p.example.type === "before-after" || p.example.type === "image"
+            ? p.example.type === "before-after" || p.example.type === "image" || p.example.type === "video"
               ? 4
               : p.example.type === "visual-recipe" && p.example.previewImage
               ? 2
@@ -620,6 +623,18 @@
         isPhoto: true,
         isRetouch: true,
       };
+    } else if (state.quick === "cartoon") {
+      const cat = CATS_BY_ID.get(21);
+      if (cat) {
+        cfg = {
+          title: "Лучшие модели для создания ИИ-мультиков (персонажи, кадры, оживление и сценарии)",
+          tab: cat.directTab,
+          models: cat.models,
+          tip: cat.directTip,
+          isPhoto: true,
+          isRetouch: false,
+        };
+      }
     } else if (state.quick === "photo") {
       cfg = {
         title: "Топ-5 моделей для генерации и ретуши фото",
@@ -653,7 +668,7 @@
         title: "Топ-модели на arena.ai (кликните по чипу, чтобы скопировать точный код для поиска)",
         tab: "Image / Text / Code",
         models: ["seedream-5.5", "seedream-5.0-pro", "Nano Banana 2/3", "gpt-image-2.6-flare", "mai-image-2.7", "claude-sonnet-5-5-high", "gpt-6-luna-max"],
-        tip: "Выберите слева любую из 20 групп — здесь сразу появится точная подсказка, какие модели в режиме Direct лучше всего подходят именно для этой задачи.",
+        tip: "Выберите слева любую из 21 группы — здесь сразу появится точная подсказка, какие модели в режиме Direct лучше всего подходят именно для этой задачи.",
         isPhoto: false,
         isRetouch: false,
       };
@@ -760,6 +775,14 @@
             <img src="${escapeHtml(ex.afterImage)}" alt="После" loading="lazy" />
           </div>
           <span class="media-badge ba-badge">До / После · Интерактив</span>
+        </div>
+      `;
+    } else if (ex && ex.type === "video") {
+      const aspCls = ex.aspect === "16:9" ? "aspect-16-9" : ex.aspect === "4:3" ? "aspect-4-3" : "";
+      mediaHtml = `
+        <div class="p-card-media p-card-video-wrap ${aspCls}" data-open-prompt="${p.id}">
+          <video class="p-card-video" src="${escapeHtml(ex.video)}" ${ex.poster ? `poster="${escapeHtml(ex.poster)}"` : ""} muted loop playsinline autoplay preload="metadata"></video>
+          <span class="media-badge video-ex-badge">🎬 Видео · ${escapeHtml(displayModelBadge(ex.model || "Пример"))}</span>
         </div>
       `;
     } else if (ex && ex.type === "image") {
@@ -961,6 +984,16 @@
           <div class="sc-filled"><strong>Исходные данные:</strong> ${escapeHtml(ex.filledSummary)}</div>
         `;
         initBeforeAfterSliders(exBox);
+      } else if (ex.type === "video") {
+        exBox.innerHTML = `
+          <div class="modal-example-head">
+            <span>🎬 Готовый видео-пример ИИ-мультика</span>
+            ${renderModelChip(ex.model, false, true)}
+          </div>
+          <video class="modal-example-video" src="${escapeHtml(ex.video)}" ${ex.poster ? `poster="${escapeHtml(ex.poster)}"` : ""} controls playsinline loop preload="metadata"></video>
+          <p class="sc-caption">${escapeHtml(ex.caption)}</p>
+          <div class="sc-filled"><strong>Что подставлено в промпт:</strong> ${escapeHtml(ex.filledSummary)}</div>
+        `;
       } else if (ex.type === "image") {
         exBox.innerHTML = `
           <div class="modal-example-head">
@@ -1137,7 +1170,7 @@
     let list = allEx;
 
     if (state.showcaseFilter === "visual") {
-      list = allEx.filter((p) => p.example.type === "before-after" || p.example.type === "image");
+      list = allEx.filter((p) => p.example.type === "before-after" || p.example.type === "image" || p.example.type === "video");
     } else if (state.showcaseFilter === "before-after") {
       list = allEx.filter((p) => p.example.type === "before-after");
     } else if (state.showcaseFilter === "portraits") {
@@ -1148,8 +1181,10 @@
       list = allEx.filter((p) => (p.example.type === "image" || p.example.type === "before-after") && p.categoryId === 12);
     } else if (state.showcaseFilter === "design") {
       list = allEx.filter((p) => (p.example.type === "image" || p.example.type === "before-after") && p.categoryId === 14);
+    } else if (state.showcaseFilter === "cartoon") {
+      list = allEx.filter((p) => (p.example.type === "image" || p.example.type === "before-after" || p.example.type === "video") && p.categoryId === 21);
     } else if (state.showcaseFilter === "video") {
-      list = allEx.filter((p) => (p.example.type === "image" || p.example.type === "before-after") && p.categoryId === 20);
+      list = allEx.filter((p) => (p.example.type === "image" || p.example.type === "before-after" || p.example.type === "video") && (p.categoryId === 20 || p.example.type === "video"));
     } else if (state.showcaseFilter === "text") {
       list = allEx.filter((p) => p.example.type === "text");
     }
@@ -1163,7 +1198,7 @@
 
     const weight = (p) => {
       const t = p.example.type;
-      if (t === "before-after" || t === "image") return 0;
+      if (t === "before-after" || t === "image" || t === "video") return 0;
       if (t === "visual-recipe" && p.example.previewImage) return 2;
       if (t === "text") return 3;
       return 4;
@@ -1200,6 +1235,23 @@
           mediaBlock = `
             <div class="pin-media">
               ${createBeforeAfterHTML(ex, `sc-${p.id}`)}
+            </div>
+          `;
+        } else if (ex.type === "video") {
+          mediaBlock = `
+            <div class="pin-media pin-media-video">
+              <div class="pin-overlay-top">
+                <div class="pin-badges">
+                  <span class="pin-pill">#${p.id} · 🎬 Видео</span>
+                  ${modelShort ? `<span class="pin-pill pin-pill-model">${escapeHtml(modelShort)}</span>` : ""}
+                </div>
+                <div class="pin-quick-btns">
+                  <button type="button" class="pin-icon-btn ${isFav ? "active" : ""}" data-toggle-fav="${p.id}" title="В избранное" aria-label="В избранное">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  </button>
+                </div>
+              </div>
+              <video class="pin-video" src="${escapeHtml(ex.video)}" ${ex.poster ? `poster="${escapeHtml(ex.poster)}"` : ""} controls muted loop playsinline preload="metadata"></video>
             </div>
           `;
         } else if (ex.type === "image") {
@@ -1264,6 +1316,16 @@
           let media = "";
           if (ex.type === "before-after") {
             media = `<div class="sc-media">${createBeforeAfterHTML(ex, `sc-${p.id}`)}</div>`;
+          } else if (ex.type === "video") {
+            const aspCls = ex.aspect === "16:9" ? "aspect-16-9" : ex.aspect === "4:3" ? "aspect-4-3" : "";
+            media = `
+              <div class="sc-media">
+                <div class="sc-img-wrap sc-video-wrap ${aspCls}">
+                  <video class="sc-video" src="${escapeHtml(ex.video)}" ${ex.poster ? `poster="${escapeHtml(ex.poster)}"` : ""} controls muted loop playsinline preload="metadata"></video>
+                  <span class="media-badge video-ex-badge">🎬 Видео · ${escapeHtml(displayModelBadge(ex.model))}</span>
+                </div>
+              </div>
+            `;
           } else if (ex.type === "image") {
             const aspCls = ex.aspect === "16:9" ? "aspect-16-9" : ex.aspect === "4:3" ? "aspect-4-3" : "";
             const portCls = p.categoryId === 13 ? "is-portrait" : "";
@@ -1324,6 +1386,7 @@
     study: "💡 Совет: для объяснений, конспектов и задач отлично подходят gpt-6-luna-max, gemini-3.8-flash-high и deepseek-v4.1-flash-max (а для самых сложных разборов — режимы Agent или Max).",
     work: "💡 Совет: для резюме, таблиц Excel, писем клиентам и бизнес-планов выбирайте gpt-6-luna-max или claude-sonnet-5-5-high, а для очень сложных многошаговых задач — режимы Agent или Max.",
     video: "🎬 Совет: чтобы оживить фото или сделать ролик, перейдите в раздел генерации видео на платформе — модель подберётся автоматически.",
+    cartoon: "🧸 Совет: для 3D-героев, character sheet и кадров мультика (Model ⌄ → Image) берите seedream-5.5, gpt-image-2.6-flare или Nano Banana 2/3 (на бонусной платформе доступна новейшая Nano Banana 3 до 2K — идеально держит одного героя в разных сценах!); для сценария и раскадровки — claude-sonnet-5-5-high; для оживления готового кадра со звуком — раздел Video или бонусную платформу.",
   };
 
   const BUILDER_PRESETS = {
@@ -1610,6 +1673,68 @@
         },
       },
     ],
+    cartoon: [
+      {
+        label: "🧸 3D-герой (Pixar)",
+        values: {
+          hero: "Милый пушистый рыжий котёнок в белом поварском колпаке и маленьком зелёном фартуке, огромные выразительные глаза, добрая улыбка",
+          scene: "С восторгом держит деревянную ложку рядом с миской теста, в воздухе слегка летает мука",
+          world: "Уютная сказочная деревянная пекарня с тёплыми лампочками, баночками специй и утренним солнцем из окна",
+          keep: "Детализированная пушистая шерсть, мягкий кинематографичный 3D-рендер уровня полнометражного мультфильма",
+          limits: "Без текста, без лишних лап и без искажений",
+        },
+      },
+      {
+        label: "📋 Лист персонажа (3 ракурса)",
+        values: {
+          hero: "Симпатичная девочка 7 лет с рыжими косичками, веснушками, в жёлтом дождевике и синих резиновых сапожках",
+          scene: "Лист персонажа (character sheet) на чистом светлом фоне: три полных ракурса — спереди, в профиль и со спины, плюс 3 крупных портрета эмоций (радость, удивление, задумчивость)",
+          world: "Однотонный нейтральный светло-серый студийный фон для удобного переноса героя в следующие сцены",
+          keep: "Одинаковые пропорции тела, лицо, причёска и детали одежды на всех ракурсах 1 в 1",
+          limits: "Без подписей, без текста и без лишнего фона",
+        },
+      },
+      {
+        label: "📸 Себя / ребёнка в мультик",
+        values: {
+          hero: "Преврати человека с прикреплённого фото (загружено через «+») в очаровательного 3D-персонажа мультфильма Pixar",
+          scene: "Тёплая живая улыбка, доброе выразительное лицо, лёгкий поворот головы к камере",
+          world: "Сказочный солнечный парк с мягким золотистым светом и красивым размытым фоном",
+          keep: "Обязательно сохранить узнаваемые черты лица, причёску, цвет глаз и характерную улыбку человека с исходного фото 1 в 1",
+          limits: "Без искажения лица, без чужой внешности и без текста",
+        },
+      },
+      {
+        label: "🎬 Кадр из мультфильма",
+        values: {
+          hero: "Маленький добрый робот с круглыми светящимися глазами-экранами и потёртым мятным корпусом",
+          scene: "Бережно поливает из крошечной лейки первый золотой цветок, пробившийся сквозь камни",
+          world: "Волшебный зелёный сад после дождя с каплями росы, папоротниками и солнечными лучами сквозь кроны",
+          keep: "Кинематографичная глубина кадра, тёплое сказочное настроение, чистые детали под дальнейшее оживление в видео",
+          limits: "Без текста, логотипов и лишних объектов",
+        },
+      },
+      {
+        label: "✨ Оживить мультик в видео",
+        values: {
+          hero: "Оживи 3D-персонажа с загруженного кадра мультфильма (сохраняя его внешность, костюм и стиль 1 в 1)",
+          scene: "Герой весело моргает, широко улыбается, поднимает лапку/руку в приветствии и радостно кивает, вокруг мягко летят светящиеся искры",
+          world: "Задний фон остаётся стабильным, мягко шевелятся листья и мерцают тёплые огоньки",
+          keep: "Плавная мультяшная 3D-анимация 24 fps, плавный наезд камеры, живые естественные движения и тёплый сказочный звук",
+          limits: "Без морфинга лица, без резких скачков камеры и без надписей",
+        },
+      },
+      {
+        label: "📝 Сценарий + раскадровка",
+        values: {
+          hero: "Главный герой: [опишите героя, например: ленивый толстый кот Барсик в очках]",
+          scene: "Напиши сценарий весёлого ИИ-мультика на 30 секунд (ровно 5 сцен по 6 секунд) для Reels/Shorts с неожиданным смешным финалом",
+          world: "Место действия: [например: уютная квартира утром, пока хозяин собирается на работу]",
+          keep: "Для каждой из 5 сцен выдай: 1) короткую реплику/озвучку на русском, 2) готовый промпт для генерации кадра, 3) готовый промпт для оживления в видео",
+          limits: "Сцены должны логично продолжать друг друга с одним и тем же героем без смены его внешности",
+        },
+      },
+    ],
   };
 
   const BUILDER_CHIPS = {
@@ -1731,6 +1856,39 @@
         ],
       },
     ],
+    cartoon: [
+      {
+        id: "cstyle",
+        label: "Стиль мультика",
+        options: [
+          { label: "3D Pixar / Disney", val: "современная 3D-анимация в стиле Pixar и Disney с объёмным светом и мягкими текстурами" },
+          { label: "Аниме / Ghibli", val: "тёплая рисованная аниме-анимация в духе студии Ghibli с акварельным небом" },
+          { label: "Пластилин (стоп-моушн)", val: "уютная пластилиновая стоп-моушн анимация с ручной лепкой и живой фактурой" },
+          { label: "Вязаный / фетровый", val: "милый кукольный мультик из мягкого фетра и вязаной пряжи" },
+          { label: "Добрая 2D-сказка", val: "тёплая рисованная 2D-анимация как в доброй книжной сказке" },
+        ],
+      },
+      {
+        id: "cmood",
+        label: "Настроение и свет",
+        options: [
+          { label: "Сказочный тёплый", val: "тёплый волшебный золотистый свет и уютная сказочная атмосфера" },
+          { label: "Яркий солнечный", val: "яркий радостный солнечный день и чистые сочные цвета" },
+          { label: "Волшебная ночь", val: "мягкий лунный свет, светлячки и тёплые огоньки фонарей" },
+          { label: "Уютный домашний", val: "мягкий свет настольной лампы и домашний уют" },
+        ],
+      },
+      {
+        id: "caspect",
+        label: "Формат кадра",
+        options: [
+          { label: "9:16 Reels / Shorts", val: "вертикальный формат 9:16 для Reels и Shorts" },
+          { label: "16:9 YouTube / Кино", val: "широкоформатный кадр 16:9 как в кинотеатре" },
+          { label: "3:4 Вертикальный", val: "вертикальный формат 3:4" },
+          { label: "1:1 Квадрат", val: "квадратный формат 1:1" },
+        ],
+      },
+    ],
   };
 
   const BUILDER_RANDOM_IDEAS = {
@@ -1827,6 +1985,29 @@
         camera: "Медленный плавный пролёт вперёд вдоль улицы",
         mood: "Сказочное зимнее настроение, мягкий свет фонарей",
         format: "Широкий формат 16:9, без текста",
+      },
+    ],
+    cartoon: [
+      {
+        hero: "Крошечный пушистый ёжик в красном вязаном шарфике и круглых очках",
+        scene: "Держит обеими лапками дымящуюся кружку какао с зефирками и счастливо жмурится",
+        world: "Уютный домик внутри старого дуба, на полочках баночки с вареньем, за круглым окном падает мягкий осенний дождь",
+        keep: "Тёплый свет, чёткие детали шерсти и вязаного шарфа, мультяшная душевность",
+        limits: "Без текста и без искажений лап",
+      },
+      {
+        hero: "Весёлый маленький дракончик изумрудного цвета с крошечными крылышками и любопытными золотыми глазами",
+        scene: "Случайно чихнул крошечной радужной искоркой и удивлённо смотрит на свой нос",
+        world: "Сказочная поляна на вершине холма на закате, вокруг летают светлячки",
+        keep: "Объёмный 3D-рендер уровня Pixar, живые эмоции и кинематографичный свет",
+        limits: "Без надписей и лишних объектов",
+      },
+      {
+        hero: "Озорная девочка-путешественница с фонариком и её верный белый щенок в синем шарфе",
+        scene: "Стоят на заснеженном мостике и восхищённо смотрят на северное сияние в небе",
+        world: "Зимняя сказочная деревушка в горах с тёплыми огоньками в окнах домиков",
+        keep: "Сказочная атмосфера, яркий контраст тёплого фонарика и холодного снега",
+        limits: "Без текста и без лишних персонажей",
       },
     ],
   };
@@ -1942,6 +2123,26 @@
         if (v.format) parts.push(`Формат: ${v.format}.`);
         const chipVals = Object.values(chips).filter(Boolean);
         if (chipVals.length) parts.push(`Параметры видео: ${chipVals.join(", ")}.`);
+        return parts.join("\n\n");
+      },
+    },
+    cartoon: {
+      fields: [
+        { id: "hero", label: "1. Главный герой мультика", hint: "кто он, внешность, одежда, эмоции (или «по загруженному фото»)", type: "textarea", rows: 2, demo: "Милый пушистый рыжий котёнок в белом поварском колпаке и зелёном фартуке, огромные выразительные глаза" },
+        { id: "scene", label: "2. Что происходит в сцене (действие / сюжет)", hint: "действие в кадре, движение для видео или задача сценария", type: "textarea", rows: 2, demo: "С восторгом держит деревянную ложку рядом с миской теста, в воздухе слегка летает мука" },
+        { id: "world", label: "3. Мир и окружение (фон)", hint: "сказочная пекарня, волшебный лес, уютная комната, космос", type: "input", demo: "Уютная сказочная деревянная пекарня с тёплыми лампочками и утренним солнцем из окна" },
+        { id: "keep", label: "4. Что важно сохранить / фишка", hint: "узнаваемое лицо с фото, один герой для серии, качество 3D или звук", type: "input", demo: "Мягкий кинематографичный 3D-рендер, пушистая шерсть, чистая детализация" },
+        { id: "limits", label: "5. Чего НЕ добавлять", hint: "без текста, без лишних рук, без искажений", type: "input", demo: "Без текста, водяных знаков и анатомических искажений" },
+      ],
+      assemble(v, chips = {}) {
+        const parts = [];
+        if (v.hero) parts.push(`Герой ИИ-мультика: ${v.hero}.`);
+        if (v.scene) parts.push(`Сцена и действие: ${v.scene}.`);
+        if (v.world) parts.push(`Мир и фон: ${v.world}.`);
+        const chipVals = Object.values(chips).filter(Boolean);
+        if (chipVals.length) parts.push(`Стиль анимации и формат: ${chipVals.join(", ")}.`);
+        if (v.keep) parts.push(`Важные детали: ${v.keep}.`);
+        if (v.limits) parts.push(`Ограничения: ${v.limits}.`);
         return parts.join("\n\n");
       },
     },
@@ -2166,6 +2367,21 @@
       applyFiltersAndRender();
       $(".workspace").scrollIntoView({ behavior: "smooth" });
     });
+
+    const heroCartoonBtn = $("#heroCartoonBtn");
+    if (heroCartoonBtn) {
+      heroCartoonBtn.addEventListener("click", () => {
+        state.category = 21;
+        state.subtopic = "all";
+        state.quick = "all";
+        state.visibleCount = PAGE_SIZE;
+        syncSidebarActive();
+        syncQuickPills();
+        renderSubtopics();
+        applyFiltersAndRender();
+        $(".workspace").scrollIntoView({ behavior: "smooth" });
+      });
+    }
 
     $("#heroPhotoBtn").addEventListener("click", () => {
       state.category = "all";
@@ -2655,6 +2871,7 @@
       ["products", `Товары WB / Ozon (${stats.products})`, stats.products],
       ["lifestyle", `Соцсети, еда, интерьер (${stats.lifestyle})`, stats.lifestyle],
       ["design", `Дизайн и лого (${stats.design})`, stats.design],
+      ["cartoon", `🧸 ИИ-мультики (${stats.cartoon})`, stats.cartoon],
       ["video", `Видео-кадры (${stats.video})`, stats.video],
       ["text", `Тексты, бизнес, код (${stats.text})`, stats.text],
       ["all", `Все примеры (${stats.total})`, stats.total],
@@ -2678,7 +2895,7 @@
     bindEvents();
     const params = new URLSearchParams(window.location.search);
     const urlCat = Number(params.get("cat"));
-    if (urlCat >= 1 && urlCat <= 20) {
+    if (urlCat >= 1 && urlCat <= DB.categories.length) {
       state.category = urlCat;
       syncSidebarActive();
       renderSubtopics();
@@ -2689,7 +2906,7 @@
       switchView(urlView);
     }
     const urlModal = Number(params.get("modal"));
-    if (urlModal >= 1 && urlModal <= 1000) {
+    if (urlModal >= 1 && urlModal <= DB.prompts.length) {
       openPromptModal(urlModal);
     }
   }

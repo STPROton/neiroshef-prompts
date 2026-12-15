@@ -3217,3 +3217,59 @@ img {
     font-size: 11.5px;
   }
 }
+
+/* ==========================================================================
+   V3.3: AI CARTOONS CATEGORY & VIDEO EXAMPLES
+   ========================================================================== */
+.pill-cartoon {
+  border-color: rgba(132, 204, 22, 0.55);
+  background: rgba(132, 204, 22, 0.12);
+  color: var(--text);
+  font-weight: 700;
+}
+.pill-cartoon.active,
+.pill-cartoon:hover {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+.cat-cartoon-item {
+  border-left: 3px solid #84cc16;
+  background: rgba(132, 204, 22, 0.08);
+}
+.bmode-tab-cartoon {
+  border-color: rgba(132, 204, 22, 0.5);
+}
+.p-card-video-wrap {
+  background: #08120c;
+  position: relative;
+}
+.p-card-video,
+.pin-video,
+.sc-video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  background: #08120c;
+}
+.pin-media-video {
+  background: #08120c;
+}
+.pin-video {
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+.modal-example-video {
+  width: 100%;
+  max-height: 460px;
+  border-radius: 12px;
+  background: #08120c;
+  display: block;
+  margin-bottom: 10px;
+}
+.video-ex-badge {
+  background: rgba(15, 29, 21, 0.88) !important;
+  border: 1px solid rgba(163, 230, 53, 0.45);
+  color: #d9f99d !important;
+}

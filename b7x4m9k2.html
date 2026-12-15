@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="description" content="Интерактивная база из 1000 готовых промптов для нейросетей от Дмитрия Нейрошефа с примерами генераций, ретушью До/После и копированием в 1 клик." />
-  <title>База 1000 промптов · Дмитрий Нейрошеф</title>
+  <meta name="description" content="Интерактивная база из 1100 готовых промптов для нейросетей от Дмитрия Нейрошефа с примерами генераций, ретушью До/После, ИИ-мультиками и копированием в 1 клик." />
+  <title>База 1100 промптов · Дмитрий Нейрошеф</title>
   <link rel="icon" type="image/png" href="favicon.png?v=3" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <!-- Sticky Top Navigation -->
@@ -20,14 +20,14 @@
         </span>
         <div class="brand-text">
           <span class="brand-name">НейроШеф</span>
-          <span class="brand-sub">База 1000 промптов · 2026</span>
+          <span class="brand-sub">База 1100 промптов · 2026</span>
         </div>
       </div>
 
       <nav class="main-nav" aria-label="Основные разделы">
         <button class="nav-btn active" data-view="catalog">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-          <span>Каталог <small>1000</small></span>
+          <span>Каталог <small>1100</small></span>
         </button>
         <button class="nav-btn" data-view="showcase">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
@@ -66,18 +66,22 @@
             <span class="dot-pulse"></span>
             Интерактивная база · Работает без VPN · Копирование в 1 клик
           </div>
-          <h1>1000 готовых промптов с примерами генераций и ретушью фото</h1>
+          <h1>1100 готовых промптов с примерами генераций, ретушью и ИИ-мультиками</h1>
           <p class="hero-desc">
-            Подставляйте свои данные в <code>[квадратные скобки]</code> прямо на сайте, выбирайте формат кадра и копируйте готовый запрос за секунду. Главный акцент — <strong>генерация фото, карточек WB/Ozon, портретов и ретушь «До / После»</strong>.
+            Подставляйте свои данные в <code>[квадратные скобки]</code> прямо на сайте, выбирайте формат кадра и копируйте готовый запрос за секунду. Главный акцент — <strong>генерация фото, карточек WB/Ozon, ретушь «До / После» и создание ИИ-мультиков</strong>.
           </p>
           <div class="hero-cta-row">
             <button class="btn btn-primary" id="heroShowcaseBtn">
               <span>Витрина примеров</span>
-              <span class="badge-soft" id="heroShowcaseCount">34</span>
+              <span class="badge-soft" id="heroShowcaseCount">36</span>
             </button>
             <button class="btn btn-accent" id="heroRetouchBtn">
               <span>Ретушь «До / После»</span>
               <span class="badge-soft">50</span>
+            </button>
+            <button class="btn btn-outline" id="heroCartoonBtn">
+              <span>🧸 ИИ-мультики</span>
+              <span class="badge-soft">100</span>
             </button>
             <button class="btn btn-outline" id="heroPhotoBtn">
               <span>Все фото и дизайн</span>
@@ -98,17 +102,17 @@
       <div class="catalog-layout">
         <aside class="sidebar" id="sidebar">
           <div class="sidebar-header">
-            <h3>Категории (20)</h3>
+            <h3>Категории (21)</h3>
             <button class="sidebar-close" id="sidebarClose" aria-label="Закрыть категории">&times;</button>
           </div>
 
           <button class="cat-item cat-all active" data-cat="all">
             <span class="cat-label">Все промпты</span>
-            <span class="cat-count">1000</span>
+            <span class="cat-count">1100</span>
           </button>
 
           <div class="sidebar-group">
-            <div class="sidebar-group-title priority">Генерация и ретушь фото · 250</div>
+            <div class="sidebar-group-title priority">Фото, ретушь и ИИ-мультики · 350</div>
             <div id="sidebarPhotoCats"></div>
           </div>
 
@@ -139,7 +143,7 @@
                 <input
                   type="search"
                   id="searchInput"
-                  placeholder="Поиск по 1000 промптам: «ретушь», «белый фон», «WB», «резюме» или #708..."
+                  placeholder="Поиск по 1100 промптам: «мультик», «ретушь», «белый фон», «WB», «резюме» или #1001..."
                   autocomplete="off"
                 />
                 <button class="search-clear" id="searchClear" aria-label="Очистить поиск" hidden>&times;</button>
@@ -148,7 +152,7 @@
               <select id="sortSelect" class="sort-select" aria-label="Сортировка">
                 <option value="priority">Сначала фото, ретушь и примеры</option>
                 <option value="examples">Сначала с примерами генераций</option>
-                <option value="id">По порядку (№1 → №1000)</option>
+                <option value="id">По порядку (№1 → №1100)</option>
               </select>
             </div>
 
@@ -156,6 +160,7 @@
             <div class="quick-pills" id="quickPills">
               <button class="pill active" data-quick="all">Все</button>
               <button class="pill pill-hot" data-quick="retouch">Ретушь и обработка (50)</button>
+              <button class="pill pill-cartoon" data-quick="cartoon">🧸 ИИ-мультики (100)</button>
               <button class="pill pill-photo" data-quick="photo">Все фото и дизайн (250)</button>
               <button class="pill pill-examples" data-quick="examples">С примерами генераций (36)</button>
               <button class="pill" data-quick="wb">WB / Ozon и товарка</button>
@@ -174,7 +179,7 @@
             <div class="results-meta" id="resultsMeta">
               <div class="results-info">
                 <h2 id="activeCategoryTitle">Все промпты</h2>
-                <span class="results-count" id="resultsCount">Найдено: 1000</span>
+                <span class="results-count" id="resultsCount">Найдено: 1100</span>
               </div>
             </div>
 
@@ -237,6 +242,7 @@
           <button class="pill" data-sc="products">Товары WB / Ozon</button>
           <button class="pill" data-sc="lifestyle">Соцсети, еда, интерьер</button>
           <button class="pill" data-sc="design">Дизайн и лого</button>
+          <button class="pill pill-cartoon" data-sc="cartoon">🧸 ИИ-мультики</button>
           <button class="pill" data-sc="video">Видео-кадры</button>
           <button class="pill" data-sc="text">Тексты, бизнес, код</button>
           <button class="pill" data-sc="all">Все примеры</button>
@@ -270,6 +276,7 @@
             <button class="bmode-tab" data-bmode="study">🎓 Учёба и разбор</button>
             <button class="bmode-tab" data-bmode="work">💼 Работа и бизнес</button>
             <button class="bmode-tab" data-bmode="video">🎬 Видео и ролики</button>
+            <button class="bmode-tab bmode-tab-cartoon" data-bmode="cartoon">🧸 ИИ-мультики</button>
           </div>
         </div>
         <div class="builder-presets-wrap">
@@ -499,10 +506,10 @@
   <footer class="footer">
     <div class="footer-inner">
       <div>
-        <strong>Дмитрий НейроШеф</strong> · Интерактивная база 1000 промптов · Версия 3.0
+        <strong>Дмитрий НейроШеф</strong> · Интерактивная база 1100 промптов · Версия 3.3
       </div>
       <div class="footer-note">
-        Все 1000 промптов и примеры работают локально в браузере без VPN и сторонних сервисов.
+        Все 1100 промптов и примеры работают локально в браузере без VPN и сторонних сервисов.
       </div>
     </div>
   </footer>
@@ -511,7 +518,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- Local Self-Contained Data & Logic (Zero External CDNs) -->
-  <script src="prompts-data.js?v=8"></script>
-  <script src="app.js?v=9"></script>
+  <script src="prompts-data.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
