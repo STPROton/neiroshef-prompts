@@ -6,7 +6,7 @@
 (() => {
   "use strict";
 
-  const DATA_VER = "v25";
+  const DATA_VER = "v26";
   const PAGE_SIZE = 36;
   const STORAGE_FAVS = "neuroshef_favs_v2";
   const STORAGE_COLS = "neuroshef_collections_v1";
