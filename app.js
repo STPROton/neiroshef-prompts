@@ -6,7 +6,7 @@
 (() => {
   "use strict";
 
-  const DATA_VER = "v21";
+  const DATA_VER = "v23";
   const PAGE_SIZE = 36;
   const STORAGE_FAVS = "neuroshef_favs_v2";
   const STORAGE_COLS = "neuroshef_collections_v1";
@@ -134,6 +134,8 @@
   function cleanModelSearchId(label) {
     if (!label) return "";
     if (/nano[\s-]?banana/i.test(label)) return "nano-banana-2";
+    if (/gemini[\s-]?4[\s-]?hydrogen/i.test(label)) return "gemini-4-hydrogen-high";
+    if (/claude[\s-]?sonnet[\s-]?5[\.\-]?6/i.test(label)) return "claude-sonnet-5-6";
     if (label.includes("gpt-image-2.6")) return "gpt-image-2.6-flare";
     if (label.includes("seedream-5.5")) return "seedream-5.5";
     if (label.includes("seedream-5.0-pro")) return "seedream-5.0-pro";
@@ -830,7 +832,7 @@
           <p class="p-card-purpose">${esc(capFirst(p.purpose))}</p>
           <div class="p-card-preview" data-open-studio="${p.id}">${previewHtml}</div>
           <div class="p-card-models">
-            ${(p.models || []).slice(0, 2).map((m, i) => renderModelChip(m, p.isPhoto, i === 0)).join("")}
+            ${(p.models || []).slice(0, 3).map((m, i) => renderModelChip(m, p.isPhoto, i === 0)).join("")}
             ${p.promptEn ? '<span class="model-chip">RU / EN</span>' : ""}
           </div>
           <div class="p-card-actions">

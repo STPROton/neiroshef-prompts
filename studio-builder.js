@@ -143,6 +143,14 @@
     { id: "video", label: "Veo / Kling (Video)", copyId: "Раздел Video (Veo / Kling)", noteRu: "Плавное кинематографичное движение камеры 24fps, реалистичная физика и естественный звук окружения, 6 секунд, формат {asp}.", noteEn: "Smooth 24fps cinematic camera motion, realistic physics and immersive ambient audio, 6 seconds, aspect ratio {asp}." },
   ];
 
+  const TEXT_MODEL_CHIPS = [
+    { id: "gemini-4-hydrogen-high", label: "Gemini 4 Hydrogen", copyId: "gemini-4-hydrogen-high" },
+    { id: "claude-sonnet-5-6", label: "Claude Sonnet 5.6", copyId: "claude-sonnet-5-6" },
+    { id: "gpt-6-luna-max", label: "GPT-6 Luna Max", copyId: "gpt-6-luna-max" },
+    { id: "deepseek-v4.1-flash-max", label: "DeepSeek v4.1", copyId: "deepseek-v4.1-flash-max" },
+    { id: "agent", label: "Режим Agent / Max", copyId: "Agent" },
+  ];
+
   // Text / Business / Code mode quick templates
   const TEXT_LAYERS = {
     role: [
@@ -191,6 +199,7 @@
     textRoleId: "mp",
     textTaskId: "seo",
     textFormatId: "human",
+    textModelId: "gemini-4-hydrogen-high",
     textTopic: "",
     // Custom remix override (when imported from Catalog/Lightbox)
     remixBase: "",
@@ -371,6 +380,10 @@
           <div class="layer-head"><span class="layer-title"><span class="layer-num">4</span> Стиль и формат вывода</span></div>
           <div class="layer-chips">${TEXT_LAYERS.format.map((f) => `<button type="button" class="layer-chip ${bState.textFormatId === f.id ? "active" : ""}" data-bpick="textFormatId" data-bval="${f.id}">${esc(f.label)}</button>`).join("")}</div>
         </div>
+        <div class="layer-card">
+          <div class="layer-head"><span class="layer-title"><span class="layer-num">5</span> Нейросеть (клик по бейджу справа копирует ID)</span></div>
+          <div class="layer-chips" style="margin-bottom:0">${TEXT_MODEL_CHIPS.map((m) => `<button type="button" class="layer-chip ${bState.textModelId === m.id ? "active" : ""}" data-bpick="textModelId" data-bval="${m.id}">★ ${esc(m.label)}</button>`).join("")}</div>
+        </div>
       `;
       $("#bTextTopicInp")?.addEventListener("input", (e) => {
         bState.textTopic = e.target.value;
@@ -492,8 +505,9 @@
     const mBadge = $("#builderModelBadge");
     if (mBadge) {
       if (bState.mode === "text") {
-        mBadge.textContent = bState.textRoleId === "agent" ? "★ Режим Agent / Max" : "★ claude-sonnet-5-5-high";
-        mBadge.dataset.copyModel = bState.textRoleId === "agent" ? "Agent" : "claude-sonnet-5-5-high";
+        const tm = findById(TEXT_MODEL_CHIPS, bState.textModelId);
+        mBadge.textContent = `★ ${tm.copyId === "Agent" ? tm.label : tm.copyId}`;
+        mBadge.dataset.copyModel = tm.copyId;
       } else {
         const m = findById(MODEL_CHIPS, bState.modelId);
         mBadge.textContent = `★ ${m.label}`;
@@ -617,7 +631,7 @@
       id: "mp_" + Date.now().toString(36),
       title: defaultTitle.slice(0, 80),
       text,
-      model: bState.mode === "text" ? "claude-sonnet-5-5-high" : findById(MODEL_CHIPS, bState.modelId).label,
+      model: bState.mode === "text" ? findById(TEXT_MODEL_CHIPS, bState.textModelId).copyId : findById(MODEL_CHIPS, bState.modelId).label,
       ts: Date.now(),
     });
     saveStorage(STORAGE_SAVED, bState.saved);
@@ -694,7 +708,7 @@
     $("#builderCopyBtn")?.addEventListener("click", () => {
       const txt = assemblePrompt();
       const title = bState.mode === "text" ? "Конструктор · Текст" : `Конструктор · ${findById(HERO_CHIPS, bState.heroId).label}`;
-      const mdl = bState.mode === "text" ? "claude-sonnet-5-5-high" : findById(MODEL_CHIPS, bState.modelId).label;
+      const mdl = bState.mode === "text" ? findById(TEXT_MODEL_CHIPS, bState.textModelId).copyId : findById(MODEL_CHIPS, bState.modelId).label;
       window.StudioAPI?.copy?.(txt, "Собранный промпт скопирован!", title, mdl);
     });
     $("#builderSaveBtn")?.addEventListener("click", saveCurrentPrompt);
@@ -728,6 +742,9 @@
           bState.heroCustom = "";
           const h = findById(HERO_CHIPS, val);
           if (h.autoRef) bState.referenceMode = true;
+        }
+        if (key === "textRoleId" && val === "agent") {
+          bState.textModelId = "agent";
         }
         if (key === "locId") bState.locCustom = "";
         if (key === "actionId") bState.actionCustom = "";
