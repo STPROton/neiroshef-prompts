@@ -258,7 +258,7 @@
   }
 
   function highlightBrackets(text) {
-    return esc(text).replace(/\[([^\[\]]{2,140})\]/g, '<span class="ph-highlight">[$1]</span>');
+    return esc(text).replace(/\[([^\[\]]{2,280})\]/g, '<span class="ph-highlight">[$1]</span>');
   }
 
   // ==================== BUILD LIVE PROMPT TEXT ====================

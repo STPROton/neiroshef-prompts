@@ -6,7 +6,7 @@
 (() => {
   "use strict";
 
-  const DATA_VER = "v24";
+  const DATA_VER = "v25";
   const PAGE_SIZE = 36;
   const STORAGE_FAVS = "neuroshef_favs_v2";
   const STORAGE_COLS = "neuroshef_collections_v1";
@@ -807,7 +807,7 @@
     const hasThumb = ex && (ex.type === "image" || ex.type === "before-after" || ex.type === "video");
     const thumbSrc = ex ? (ex.type === "before-after" ? ex.afterImage : ex.type === "video" ? ex.poster : ex.image) : "";
     const isFav = state.favorites.has(p.id);
-    const previewHtml = esc(p.prompt).replace(/\[([^\[\]]{2,140})\]/g, '<span class="ph-highlight">[$1]</span>');
+    const previewHtml = esc(p.prompt).replace(/\[([^\[\]]{2,280})\]/g, '<span class="ph-highlight">[$1]</span>');
 
     return `
       <article class="p-card" data-card-id="${p.id}">
@@ -875,7 +875,7 @@
     const el = $("#studioPromptRendered");
     if (!el) return;
     let raw = buildStudioFinalPrompt(p, true);
-    let html = esc(raw).replace(/\[([^\[\]]{2,140})\]/g, '<span class="ph-highlight">[$1]</span>');
+    let html = esc(raw).replace(/\[([^\[\]]{2,280})\]/g, '<span class="ph-highlight">[$1]</span>');
     if (state.activeLang === "ru") {
       for (const v of Object.values(state.activeVars)) {
         if (v && v.trim()) {
